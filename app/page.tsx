@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type ToyStyle = "realistic" | "traditional" | "paper";
@@ -994,7 +995,10 @@ export default function Home() {
       ) : null}
 
       <footer>
-        <span>竹一转 · 夏天就来了</span>
+        <span className="footer-left">
+          <Link href="/legal">隐私政策与用户协议</Link>
+          <span>竹一转 · 夏天就来了</span>
+        </span>
         <span>把手机递给下一个人</span>
       </footer>
     </main>

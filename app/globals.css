@@ -2,7 +2,7 @@
 
 @font-face {
   font-family: "ZhuZhi Sans";
-  src: url("/fonts/noto-sans-sc-400.ttf?v=5") format("truetype");
+  src: url("/fonts/noto-sans-sc-400.ttf?v=6") format("truetype");
   font-display: swap;
   font-style: normal;
   font-weight: 400;
@@ -10,7 +10,7 @@
 
 @font-face {
   font-family: "ZhuZhi Sans";
-  src: url("/fonts/noto-sans-sc-700.ttf?v=5") format("truetype");
+  src: url("/fonts/noto-sans-sc-700.ttf?v=6") format("truetype");
   font-display: swap;
   font-style: normal;
   font-weight: 700;
@@ -18,7 +18,7 @@
 
 @font-face {
   font-family: "ZhuZhi Sans";
-  src: url("/fonts/noto-sans-sc-900.ttf?v=5") format("truetype");
+  src: url("/fonts/noto-sans-sc-900.ttf?v=6") format("truetype");
   font-display: swap;
   font-style: normal;
   font-weight: 900;
@@ -26,7 +26,7 @@
 
 @font-face {
   font-family: "ZhuZhi Serif";
-  src: url("/fonts/noto-serif-sc-700.ttf?v=5") format("truetype");
+  src: url("/fonts/noto-serif-sc-700.ttf?v=6") format("truetype");
   font-display: swap;
   font-style: normal;
   font-weight: 700;
@@ -34,7 +34,7 @@
 
 @font-face {
   font-family: "ZhuZhi Serif";
-  src: url("/fonts/noto-serif-sc-900.ttf?v=5") format("truetype");
+  src: url("/fonts/noto-serif-sc-900.ttf?v=6") format("truetype");
   font-display: swap;
   font-style: normal;
   font-weight: 900;
@@ -883,7 +883,7 @@ h1 em {
 footer {
   display: flex;
   z-index: 2;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   width: min(1180px, 100%);
   margin: 18px auto 0;
@@ -891,6 +891,248 @@ footer {
   font-family: "ZhuZhi Serif", "FZKai-Z03", "KaiTi", serif;
   font-size: 12px;
   letter-spacing: 0.08em;
+}
+
+.footer-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.footer-left > a {
+  min-height: 22px;
+  color: #7f2b23;
+  font-family: "ZhuZhi Sans", system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 22px;
+  text-underline-offset: 3px;
+}
+
+.footer-left > a:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid #7f2b23;
+  outline-offset: 2px;
+}
+
+.legal-page {
+  min-height: 100dvh;
+  padding: max(20px, env(safe-area-inset-top)) clamp(16px, 4vw, 44px)
+    max(40px, env(safe-area-inset-bottom));
+  color: #2f2a1e;
+  background:
+    radial-gradient(circle at 85% 10%, rgba(255, 249, 208, 0.92), transparent 28%),
+    repeating-linear-gradient(7deg, rgba(75, 51, 11, 0.018) 0 1px, transparent 1px 7px),
+    linear-gradient(145deg, #f7e8bc 0%, #f2d58c 54%, #e3b65e 100%);
+}
+
+.legal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(760px, 100%);
+  margin: 0 auto 22px;
+}
+
+.legal-back {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid rgba(76, 57, 27, 0.18);
+  border-radius: 999px;
+  color: #493f2e;
+  background: rgba(255, 250, 231, 0.62);
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 7px 20px rgba(84, 54, 9, 0.08);
+}
+
+.legal-back:focus-visible,
+.legal-nav a:focus-visible,
+.legal-document a:focus-visible {
+  outline: 3px solid #226b4b;
+  outline-offset: 3px;
+}
+
+.legal-brand {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff2ce;
+  background: #b52d22;
+  font-family: "ZhuZhi Serif", serif;
+  font-size: 23px;
+  font-weight: 900;
+  box-shadow: 0 8px 18px rgba(96, 32, 18, 0.18);
+}
+
+.legal-document {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: clamp(28px, 6vw, 62px);
+  border: 1px solid rgba(86, 62, 22, 0.16);
+  border-radius: clamp(24px, 4vw, 38px);
+  background: rgba(255, 251, 236, 0.9);
+  box-shadow: 0 24px 70px rgba(83, 54, 9, 0.16);
+  user-select: text;
+}
+
+.legal-kicker,
+.legal-section-number {
+  margin: 0 0 8px;
+  color: #9a3025;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.legal-document > h1 {
+  margin: 0;
+  font-family: "ZhuZhi Serif", "FZKai-Z03", "KaiTi", serif;
+  font-size: clamp(36px, 7vw, 58px);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.legal-updated {
+  margin: 14px 0 28px;
+  color: #766b55;
+  font-size: 12px;
+}
+
+.legal-summary {
+  padding: 22px;
+  border: 1px solid rgba(49, 103, 65, 0.2);
+  border-radius: 20px;
+  background: rgba(224, 235, 204, 0.52);
+}
+
+.legal-summary h2,
+.legal-section > h2,
+.legal-contact h2,
+.legal-sources h2 {
+  margin: 0;
+  font-family: "ZhuZhi Serif", "FZKai-Z03", "KaiTi", serif;
+  font-size: clamp(25px, 5vw, 34px);
+  line-height: 1.2;
+}
+
+.legal-summary ul,
+.legal-section ul {
+  margin: 14px 0 0;
+  padding-left: 1.3em;
+}
+
+.legal-summary li,
+.legal-section li {
+  margin: 7px 0;
+  line-height: 1.75;
+}
+
+.legal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 22px 0 42px;
+}
+
+.legal-nav a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 8px 14px;
+  border: 1px solid rgba(84, 59, 24, 0.15);
+  border-radius: 999px;
+  color: #4d4433;
+  background: #f8edcf;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.legal-section {
+  scroll-margin-top: 24px;
+}
+
+.legal-section + .legal-section,
+.legal-contact,
+.legal-sources {
+  margin-top: 58px;
+  padding-top: 48px;
+  border-top: 1px solid rgba(75, 55, 23, 0.15);
+}
+
+.legal-section h3 {
+  margin: 34px 0 10px;
+  color: #3f382a;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.legal-section p,
+.legal-contact p,
+.legal-sources p,
+.legal-data-list p {
+  margin: 0;
+  color: #554c3b;
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.legal-data-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.legal-data-list > section {
+  padding: 18px;
+  border: 1px solid rgba(86, 62, 22, 0.12);
+  border-radius: 17px;
+  background: rgba(250, 239, 207, 0.55);
+}
+
+.legal-data-list h4 {
+  margin: 0 0 8px;
+  color: #423a2b;
+  font-size: 15px;
+}
+
+.legal-contact {
+  scroll-margin-top: 24px;
+  padding-right: clamp(18px, 4vw, 30px);
+  padding-bottom: clamp(18px, 4vw, 30px);
+  padding-left: clamp(18px, 4vw, 30px);
+  border-radius: 22px;
+  background: rgba(181, 45, 34, 0.06);
+}
+
+.legal-contact p {
+  margin-top: 14px;
+}
+
+.legal-document a {
+  color: #8f2b21;
+  text-underline-offset: 3px;
+}
+
+.legal-sources p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 14px;
+}
+
+.legal-sources a {
+  font-size: 13px;
 }
 
 .szlk-entry {
@@ -1042,6 +1284,27 @@ footer {
   footer {
     margin-top: 16px;
     font-size: 10px;
+  }
+
+  .legal-page {
+    padding-inline: 12px;
+  }
+
+  .legal-document {
+    padding: 26px 20px 34px;
+    border-radius: 25px;
+  }
+
+  .legal-data-list {
+    grid-template-columns: 1fr;
+  }
+
+  .legal-section p,
+  .legal-contact p,
+  .legal-sources p,
+  .legal-data-list p {
+    font-size: 14px;
+    line-height: 1.85;
   }
 }
 

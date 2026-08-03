@@ -3,8 +3,9 @@ import { access, readFile } from "node:fs/promises";
 import test from "node:test";
 
 test("builds the complete bamboo cicada experience", async () => {
-  const [page, layout, css] = await Promise.all([
+  const [page, legal, layout, css] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/legal/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
   ]);
@@ -40,6 +41,17 @@ test("builds the complete bamboo cicada experience", async () => {
   assert.match(page, /href="https:\/\/szlk\.ai\/"/);
   assert.match(page, /className="topbar-actions"/);
   assert.match(page, /访问 SZLK\.AI，发现更多好玩项目/);
+  assert.match(page, /href="\/legal"/);
+  assert.match(page, /隐私政策与用户协议/);
+  assert.match(legal, /随机访客标识与玩法统计/);
+  assert.match(legal, /设备运动数据/);
+  assert.match(legal, /Cloudflare/);
+  assert.match(legal, /SZLK\.LTD/);
+  assert.match(legal, /admin@szlk\.site/);
+  assert.match(legal, /用户行为规范/);
+  assert.match(legal, /未成年人保护/);
+  assert.match(css, /\.footer-left/);
+  assert.match(css, /\.legal-document/);
   assert.match(css, /\.szlk-entry/);
   assert.match(css, /@media \(max-width: 760px\)/);
   assert.doesNotMatch(page + layout, /codex-preview|SkeletonPreview|Your site is taking shape/);
