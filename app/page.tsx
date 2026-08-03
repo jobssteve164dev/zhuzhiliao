@@ -232,6 +232,9 @@ export default function Home() {
   const lastVibrateRef = useRef(0);
   const wahAccumulatorRef = useRef(0);
   const pendingWahsRef = useRef(0);
+  const motionEnabledRef = useRef(false);
+  const motionStartingRef = useRef(false);
+  const motionCleanupRef = useRef<(() => void) | null>(null);
   const audioRef = useRef<{
     context: AudioContext;
     oscillator: OscillatorNode;
@@ -276,6 +279,14 @@ export default function Home() {
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
+
+  useEffect(
+    () => () => {
+      motionCleanupRef.current?.();
+      motionCleanupRef.current = null;
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!shareCard) return;
@@ -674,6 +685,8 @@ export default function Home() {
   }, []);
 
   const enableMotion = useCallback(async () => {
+    if (motionEnabledRef.current || motionStartingRef.current) return;
+    motionStartingRef.current = true;
     ensureAudio();
     try {
       const MotionEvent = DeviceMotionEvent as typeof DeviceMotionEvent & {
@@ -689,38 +702,66 @@ export default function Home() {
       }
 
       let previous: { x: number; y: number; z: number } | null = null;
-      let lastShake = 0;
+      let smoothedForce = 0;
+      let lastImpulse = 0;
+      let lastHaptic = 0;
       const onMotion = (event: DeviceMotionEvent) => {
-        const acceleration = event.acceleration ?? event.accelerationIncludingGravity;
+        const linearAcceleration = event.acceleration;
+        const hasLinearAcceleration =
+          linearAcceleration &&
+          [linearAcceleration.x, linearAcceleration.y, linearAcceleration.z].some(
+            (value) => typeof value === "number",
+          );
+        const acceleration = hasLinearAcceleration
+          ? linearAcceleration
+          : event.accelerationIncludingGravity;
         if (!acceleration) return;
         const current = {
           x: acceleration.x ?? 0,
           y: acceleration.y ?? 0,
           z: acceleration.z ?? 0,
         };
-        if (!previous) {
-          previous = current;
-          return;
-        }
-        const force = Math.hypot(
-          current.x - previous.x,
-          current.y - previous.y,
-          current.z - previous.z,
-        );
+        const linearForce = hasLinearAcceleration
+          ? Math.hypot(current.x, current.y, current.z)
+          : 0;
+        const changeForce = previous
+          ? Math.hypot(
+              current.x - previous.x,
+              current.y - previous.y,
+              current.z - previous.z,
+            )
+          : 0;
         previous = current;
+        const force = Math.max(linearForce, changeForce * 0.9);
+        smoothedForce = smoothedForce * 0.62 + force * 0.38;
 
         const now = performance.now();
-        if (force > 5.8 && now - lastShake > 105) {
-          nudge(Math.min(680, 150 + force * 34));
-          navigator.vibrate?.(10);
-          lastShake = now;
+        const isShaking = force > 1.35 || smoothedForce > 1.05;
+        if (isShaking && now - lastImpulse > 72) {
+          const strength = Math.min(
+            440,
+            Math.max(110, 78 + force * 46 + smoothedForce * 26),
+          );
+          nudge(strength);
+          if (now - lastHaptic > 240) {
+            navigator.vibrate?.(8);
+            lastHaptic = now;
+          }
+          lastImpulse = now;
         }
       };
 
+      motionCleanupRef.current?.();
       window.addEventListener("devicemotion", onMotion, { passive: true });
+      motionCleanupRef.current = () =>
+        window.removeEventListener("devicemotion", onMotion);
+      motionEnabledRef.current = true;
       setMotionState("ready");
+      setStatus("摇一摇 · 已开启");
     } catch {
       setMotionState("denied");
+    } finally {
+      motionStartingRef.current = false;
     }
   }, [ensureAudio, nudge]);
 
@@ -937,14 +978,15 @@ export default function Home() {
           className={`icon-action motion-action motion-${motionState}`}
           onClick={() => void enableMotion()}
           disabled={motionState === "ready"}
+          aria-pressed={motionState === "ready"}
           aria-label={
             motionState === "ready"
-              ? "摇一摇已开启"
+              ? "摇一摇已开启并保持开启"
               : motionState === "denied"
                 ? "重新申请摇一摇权限"
                 : "开启摇一摇"
           }
-          title={motionState === "ready" ? "摇一摇已开启" : "开启摇一摇"}
+          title={motionState === "ready" ? "摇一摇已开启并保持开启" : "开启摇一摇"}
         >
           <MotionIcon />
         </button>

@@ -82,7 +82,12 @@ test("ships speed-linked sound, motion controls, and durable stats", async () =>
   assert.match(page, /Math\.abs\(speedRef\.current\)/);
   assert.match(page, /requestPermission/);
   assert.match(page, /devicemotion/);
-  assert.match(page, /force > 5\.8/);
+  assert.match(page, /force > 1\.35/);
+  assert.match(page, /smoothedForce > 1\.05/);
+  assert.match(page, /now - lastImpulse > 72/);
+  assert.match(page, /motionEnabledRef\.current \|\| motionStartingRef\.current/);
+  assert.match(page, /removeEventListener\("devicemotion"/);
+  assert.match(page, /摇一摇已开启并保持开启/);
   assert.match(page, /Math\.hypot/);
   assert.match(page, /cycleStyle/);
   assert.match(page, /emitWah/);

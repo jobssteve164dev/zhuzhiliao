@@ -771,6 +771,10 @@ h1 em {
   cursor: default;
 }
 
+.motion-ready:disabled {
+  opacity: 1;
+}
+
 .motion-denied {
   color: #6b1e17;
   border-color: rgba(122, 40, 30, 0.38);
