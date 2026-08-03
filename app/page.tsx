@@ -236,10 +236,18 @@ export default function Home() {
     oscillator: OscillatorNode;
     harmonic: OscillatorNode;
     modulator: OscillatorNode;
+    noise: AudioBufferSourceNode;
+    shaper: WaveShaperNode;
     filter: BiquadFilterNode;
     formant: BiquadFilterNode;
+    upperFormant: BiquadFilterNode;
+    thirdFormant: BiquadFilterNode;
+    noiseFilter: BiquadFilterNode;
     modDepth: GainNode;
     formantDepth: GainNode;
+    upperFormantGain: GainNode;
+    thirdFormantGain: GainNode;
+    noiseGain: GainNode;
     harmonicGain: GainNode;
     gain: GainNode;
     compressor: DynamicsCompressorNode;
@@ -295,53 +303,98 @@ export default function Home() {
       const oscillator = context.createOscillator();
       const harmonic = context.createOscillator();
       const modulator = context.createOscillator();
+      const noise = context.createBufferSource();
+      const shaper = context.createWaveShaper();
       const filter = context.createBiquadFilter();
       const formant = context.createBiquadFilter();
+      const upperFormant = context.createBiquadFilter();
+      const thirdFormant = context.createBiquadFilter();
+      const noiseFilter = context.createBiquadFilter();
       const modDepth = context.createGain();
       const formantDepth = context.createGain();
+      const upperFormantGain = context.createGain();
+      const thirdFormantGain = context.createGain();
+      const noiseGain = context.createGain();
       const harmonicGain = context.createGain();
       const gain = context.createGain();
       const compressor = context.createDynamicsCompressor();
       oscillator.type = "sawtooth";
-      oscillator.frequency.value = 178;
+      oscillator.frequency.value = 105;
       harmonic.type = "sine";
-      harmonic.frequency.value = 356;
+      harmonic.frequency.value = 210;
       modulator.type = "sine";
-      modulator.frequency.value = 1.15;
+      modulator.frequency.value = 24;
+      const shaperCurve = new Float32Array(1024);
+      for (let index = 0; index < shaperCurve.length; index += 1) {
+        const value = (index / (shaperCurve.length - 1)) * 2 - 1;
+        shaperCurve[index] = Math.tanh(value * 3.2);
+      }
+      shaper.curve = shaperCurve;
+      shaper.oversample = "2x";
       filter.type = "bandpass";
-      filter.frequency.value = 360;
-      filter.Q.value = 7.2;
+      filter.frequency.value = 900;
+      filter.Q.value = 2.2;
       formant.type = "bandpass";
-      formant.frequency.value = 720;
-      formant.Q.value = 8.2;
-      modDepth.gain.value = 55;
-      formantDepth.gain.value = 80;
-      harmonicGain.gain.value = 0.16;
+      formant.frequency.value = 1050;
+      formant.Q.value = 9;
+      upperFormant.type = "bandpass";
+      upperFormant.frequency.value = 2150;
+      upperFormant.Q.value = 11;
+      thirdFormant.type = "bandpass";
+      thirdFormant.frequency.value = 3350;
+      thirdFormant.Q.value = 13;
+      const noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+      const noiseData = noiseBuffer.getChannelData(0);
+      for (let index = 0; index < noiseData.length; index += 1) {
+        noiseData[index] = Math.random() * 2 - 1;
+      }
+      noise.buffer = noiseBuffer;
+      noise.loop = true;
+      noiseFilter.type = "bandpass";
+      noiseFilter.frequency.value = 2500;
+      noiseFilter.Q.value = 0.7;
+      modDepth.gain.value = 0;
+      formantDepth.gain.value = 0.9;
+      upperFormantGain.gain.value = 0.6;
+      thirdFormantGain.gain.value = 0.4;
+      noiseGain.gain.value = 0;
+      harmonicGain.gain.value = 0.12;
       gain.gain.value = 0;
-      compressor.threshold.value = -24;
+      compressor.threshold.value = -18;
       compressor.knee.value = 16;
-      compressor.ratio.value = 3;
-      compressor.attack.value = 0.005;
-      compressor.release.value = 0.16;
-      oscillator.connect(filter).connect(gain);
-      oscillator.connect(formant).connect(gain);
-      harmonic.connect(harmonicGain).connect(gain);
-      modulator.connect(modDepth).connect(filter.frequency);
-      modulator.connect(formantDepth).connect(formant.frequency);
+      compressor.ratio.value = 8;
+      compressor.attack.value = 0.004;
+      compressor.release.value = 0.18;
+      oscillator.connect(shaper).connect(filter);
+      harmonic.connect(harmonicGain).connect(filter);
+      noise.connect(noiseFilter).connect(noiseGain).connect(filter);
+      filter.connect(formant).connect(formantDepth).connect(gain);
+      filter.connect(upperFormant).connect(upperFormantGain).connect(gain);
+      filter.connect(thirdFormant).connect(thirdFormantGain).connect(gain);
+      modulator.connect(modDepth).connect(gain.gain);
       gain.connect(compressor).connect(context.destination);
       oscillator.start();
       harmonic.start();
       modulator.start();
+      noise.start();
       created = true;
       audioRef.current = {
         context,
         oscillator,
         harmonic,
         modulator,
+        noise,
+        shaper,
         filter,
         formant,
+        upperFormant,
+        thirdFormant,
+        noiseFilter,
         modDepth,
         formantDepth,
+        upperFormantGain,
+        thirdFormantGain,
+        noiseGain,
         harmonicGain,
         gain,
         compressor,
@@ -456,9 +509,9 @@ export default function Home() {
         absoluteSpeed > 70 && !reducedMotionRef.current ? 1.2 + wingSpread * 4.2 : 0;
       const flutterPhase = time * (0.024 + absoluteSpeed * 0.000014);
       const leftWingAngle =
-        12 - wingSpread * 35 + gravitySwing * 8 + Math.sin(flutterPhase) * flutterAmount;
+        -6 + wingSpread * 31 + gravitySwing * 8 + Math.sin(flutterPhase) * flutterAmount;
       const rightWingAngle =
-        -10 + wingSpread * 35 + gravitySwing * 5 +
+        7 - wingSpread * 32 + gravitySwing * 5 +
         Math.sin(flutterPhase + 1.85) * flutterAmount * 0.82;
       cicadaRef.current?.style.setProperty("--wing-left-angle", `${leftWingAngle}deg`);
       cicadaRef.current?.style.setProperty("--wing-right-angle", `${rightWingAngle}deg`);
@@ -481,48 +534,47 @@ export default function Home() {
 
       const audio = audioRef.current;
       if (audio) {
-        const wahPhase = ((((angleRef.current % 180) + 180) % 180) / 180) * Math.PI;
-        const vowelOpen = Math.pow(Math.sin(wahPhase), 0.82);
-        const wahEnvelope = 0.2 + 0.8 * Math.pow(Math.sin(wahPhase), 1.35);
+        const audioActive = Math.min(1, absoluteSpeed / 720);
+        const audioTheta = (angleRef.current * Math.PI) / 180;
+        const wahEnvelope = 0.22 + 0.78 * Math.pow(Math.abs(Math.sin(audioTheta)), 1.35);
         const amount = soundOnRef.current
-          ? Math.min(0.125, absoluteSpeed / 7_200) * wahEnvelope
+          ? Math.min(0.16, absoluteSpeed / 6_000) * wahEnvelope
           : 0;
         audio.gain.gain.setTargetAtTime(amount, audio.context.currentTime, 0.035);
-        const voicePitch = 178 + absoluteSpeed * 0.09 + vowelOpen * 8;
+        const frictionPitch = Math.min(195, 105 + absoluteSpeed * 0.095);
         audio.oscillator.frequency.setTargetAtTime(
-          voicePitch,
+          frictionPitch,
           audio.context.currentTime,
-          0.04,
+          0.06,
         );
         audio.harmonic.frequency.setTargetAtTime(
-          voicePitch * 2,
+          frictionPitch * 2,
+          audio.context.currentTime,
+          0.06,
+        );
+        audio.modulator.frequency.setTargetAtTime(
+          24 + (absoluteSpeed / 360) * 4.5,
+          audio.context.currentTime,
+          0.1,
+        );
+        const wahCenter =
+          760 +
+          520 * audioActive +
+          (430 + 330 * audioActive) * Math.sin(audioTheta - 0.7);
+        audio.filter.frequency.setTargetAtTime(
+          Math.max(320, wahCenter),
+          audio.context.currentTime,
+          0.025,
+        );
+        audio.modDepth.gain.setTargetAtTime(
+          amount * (0.24 + audioActive * 0.08),
           audio.context.currentTime,
           0.04,
         );
-        audio.modulator.frequency.setTargetAtTime(
-          1.15 + absoluteSpeed / 190,
+        audio.noiseGain.gain.setTargetAtTime(
+          (0.03 + 0.17 * audioActive) * wahEnvelope,
           audio.context.currentTime,
-          0.05,
-        );
-        audio.filter.frequency.setTargetAtTime(
-          360 + vowelOpen * 420 + absoluteSpeed * 0.06,
-          audio.context.currentTime,
-          0.045,
-        );
-        audio.formant.frequency.setTargetAtTime(
-          720 + vowelOpen * 520 + absoluteSpeed * 0.1,
-          audio.context.currentTime,
-          0.045,
-        );
-        audio.modDepth.gain.setTargetAtTime(
-          55 + absoluteSpeed * 0.045,
-          audio.context.currentTime,
-          0.05,
-        );
-        audio.formantDepth.gain.setTargetAtTime(
-          80 + absoluteSpeed * 0.07,
-          audio.context.currentTime,
-          0.05,
+          0.08,
         );
       }
 
@@ -551,6 +603,7 @@ export default function Home() {
         audio.oscillator.stop();
         audio.harmonic.stop();
         audio.modulator.stop();
+        audio.noise.stop();
         void audio.context.close();
       }
     };
@@ -753,22 +806,33 @@ export default function Home() {
           <span className="brand-mark">知</span>
           <span>在线竹知了</span>
         </div>
-        <div className="stats" aria-live="polite">
-          <span className="stat-item">
-            <i className="live-dot" aria-hidden="true" />
-            <strong>{stats.online.toLocaleString("zh-CN")}</strong> 人正转
-          </span>
-          <span className="stat-divider" aria-hidden="true" />
-          <span className="stat-item">
-            <strong>{stats.total.toLocaleString("zh-CN")}</strong> 人玩过
-          </span>
-          <span className="stat-divider" aria-hidden="true" />
-          <span className="stat-item stat-wahs">
-            <span>
-              <strong>{(stats.wahs ?? 0).toLocaleString("zh-CN")}</strong> 声哇
+        <div className="topbar-actions">
+          <div className="stats" aria-live="polite">
+            <span className="stat-item">
+              <i className="live-dot" aria-hidden="true" />
+              <strong>{stats.online.toLocaleString("zh-CN")}</strong> 人正转
             </span>
-            <small>我的 {(stats.mine ?? 0).toLocaleString("zh-CN")} 哇</small>
-          </span>
+            <span className="stat-divider" aria-hidden="true" />
+            <span className="stat-item">
+              <strong>{stats.total.toLocaleString("zh-CN")}</strong> 人玩过
+            </span>
+            <span className="stat-divider" aria-hidden="true" />
+            <span className="stat-item stat-wahs">
+              <span>
+                <strong>{(stats.wahs ?? 0).toLocaleString("zh-CN")}</strong> 声哇
+              </span>
+              <small>我的 {(stats.mine ?? 0).toLocaleString("zh-CN")} 哇</small>
+            </span>
+          </div>
+          <a
+            className="szlk-entry"
+            href="https://szlk.ai/"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="访问 SZLK.AI，发现更多好玩项目"
+          >
+            SZLK.AI <span aria-hidden="true">↗</span>
+          </a>
         </div>
       </header>
 

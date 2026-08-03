@@ -153,6 +153,13 @@ button:focus-visible {
   margin: 0 auto;
 }
 
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -478,8 +485,8 @@ h1 em {
 }
 
 .cicada {
-  --wing-left-angle: 12deg;
-  --wing-right-angle: -10deg;
+  --wing-left-angle: -6deg;
+  --wing-right-angle: 7deg;
   position: absolute;
   bottom: -50px;
   left: 50%;
@@ -876,6 +883,7 @@ h1 em {
 footer {
   display: flex;
   z-index: 2;
+  align-items: center;
   justify-content: space-between;
   width: min(1180px, 100%);
   margin: 18px auto 0;
@@ -885,7 +893,36 @@ footer {
   letter-spacing: 0.08em;
 }
 
+.szlk-entry {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  padding: 7px 9px;
+  border-radius: 999px;
+  color: #8f2b21;
+  font-family: "ZhuZhi Sans", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+
+.szlk-entry:focus-visible {
+  outline: 2px solid #9f3024;
+  outline-offset: 2px;
+}
+
 @media (hover: hover) {
+  .szlk-entry:hover {
+    color: #6f1f18;
+    background: rgba(255, 248, 225, 0.72);
+    transform: translateY(-1px);
+  }
+
   .icon-action:not(:disabled):hover {
     border-color: rgba(112, 49, 29, 0.4);
     background: rgba(255, 252, 238, 0.93);
@@ -922,6 +959,16 @@ footer {
     gap: 7px;
     min-height: 38px;
     padding: 7px 10px;
+    font-size: 10px;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .szlk-entry {
+    min-height: 38px;
+    padding-inline: 7px;
     font-size: 10px;
   }
 
@@ -1002,7 +1049,7 @@ footer {
     display: none;
   }
 
-  .stats {
+  .topbar-actions {
     margin-left: auto;
   }
 

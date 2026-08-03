@@ -35,6 +35,10 @@ test("builds the complete bamboo cicada experience", async () => {
   assert.match(page, /createShareCard/);
   assert.match(page, /zhuzhiliao\.szlk\.uk/);
   assert.match(page, /带二维码的竹知了分享卡/);
+  assert.match(page, /href="https:\/\/szlk\.ai\/"/);
+  assert.match(page, /className="topbar-actions"/);
+  assert.match(page, /访问 SZLK\.AI，发现更多好玩项目/);
+  assert.match(css, /\.szlk-entry/);
   assert.match(css, /@media \(max-width: 760px\)/);
   assert.doesNotMatch(page + layout, /codex-preview|SkeletonPreview|Your site is taking shape/);
   await access(new URL("../dist/server/index.js", import.meta.url));
@@ -53,6 +57,7 @@ test("ships speed-linked sound, motion controls, and durable stats", async () =>
   assert.match(page, /createOscillator/);
   assert.match(page, /createBiquadFilter/);
   assert.match(page, /createDynamicsCompressor/);
+  assert.match(page, /createWaveShaper/);
   assert.match(page, /createBufferSource/);
   assert.match(page, /context\.state !== "running"/);
   assert.match(page, /context\.resume\(\)\.catch/);
@@ -69,11 +74,13 @@ test("ships speed-linked sound, motion controls, and durable stats", async () =>
   assert.match(page, /emitWah/);
   assert.match(page, /wah\.animate/);
   assert.match(page, /Math\.random\(\) \* Math\.PI \* 2/);
-  assert.match(page, /Math\.min\(0\.125, absoluteSpeed \/ 7_200\)/);
-  assert.match(page, /const voicePitch = 178/);
-  assert.match(page, /const vowelOpen/);
-  assert.match(page, /360 \+ vowelOpen \* 420/);
-  assert.match(page, /720 \+ vowelOpen \* 520/);
+  assert.match(page, /Math\.min\(0\.16, absoluteSpeed \/ 6_000\)/);
+  assert.match(page, /const frictionPitch = Math\.min\(195/);
+  assert.match(page, /24 \+ \(absoluteSpeed \/ 360\) \* 4\.5/);
+  assert.match(page, /formant\.frequency\.value = 1050/);
+  assert.match(page, /upperFormant\.frequency\.value = 2150/);
+  assert.match(page, /thirdFormant\.frequency\.value = 3350/);
+  assert.match(page, /noiseFilter\.frequency\.value = 2500/);
   assert.match(page, /cordSagRef/);
   assert.match(page, /Math\.sin\(pendulumAngle\)/);
   assert.match(page, /cordBaseRef/);
