@@ -27,6 +27,8 @@ test("builds the complete bamboo cicada experience", async () => {
   assert.match(css, /\.head-band[\s\S]*right: 5%/);
   assert.match(css, /\.wing-left[\s\S]*top: 5%/);
   assert.match(css, /\.wing-right[\s\S]*top: 50%/);
+  assert.match(css, /--wing-left-angle/);
+  assert.match(css, /--wing-right-angle/);
   assert.match(css, /\.icon-action/);
   assert.match(css, /\.controls[\s\S]*position: fixed/);
   assert.match(css, /\.controls[\s\S]*flex-direction: column/);
@@ -68,9 +70,16 @@ test("ships speed-linked sound, motion controls, and durable stats", async () =>
   assert.match(page, /wah\.animate/);
   assert.match(page, /Math\.random\(\) \* Math\.PI \* 2/);
   assert.match(page, /Math\.min\(0\.125, absoluteSpeed \/ 7_200\)/);
+  assert.match(page, /const voicePitch = 178/);
+  assert.match(page, /const vowelOpen/);
+  assert.match(page, /360 \+ vowelOpen \* 420/);
+  assert.match(page, /720 \+ vowelOpen \* 520/);
   assert.match(page, /cordSagRef/);
   assert.match(page, /Math\.sin\(pendulumAngle\)/);
   assert.match(page, /cordBaseRef/);
+  assert.match(page, /wingSpreadRef/);
+  assert.match(page, /flutterPhase/);
+  assert.match(page, /prefers-reduced-motion/);
   assert.match(css, /\.flying-wah/);
   assert.match(css, /\.cord-stripe/);
   assert.match(page, /requestAnimationFrame/);

@@ -215,6 +215,7 @@ export default function Home() {
   const [shareBusy, setShareBusy] = useState(false);
 
   const orbitRef = useRef<HTMLDivElement>(null);
+  const cicadaRef = useRef<HTMLSpanElement>(null);
   const cordBaseRef = useRef<SVGPathElement>(null);
   const cordStripeRef = useRef<SVGPathElement>(null);
   const wahLayerRef = useRef<HTMLSpanElement>(null);
@@ -222,6 +223,8 @@ export default function Home() {
   const angleRef = useRef(72);
   const speedRef = useRef(0);
   const cordSagRef = useRef(20);
+  const wingSpreadRef = useRef(0);
+  const reducedMotionRef = useRef(false);
   const frameRef = useRef<number | null>(null);
   const lastFrameRef = useRef<number | null>(null);
   const lastStatusRef = useRef(0);
@@ -253,6 +256,16 @@ export default function Home() {
       );
     }
   }, [soundOn]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      reducedMotionRef.current = media.matches;
+    };
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     if (!shareCard) return;
@@ -290,20 +303,20 @@ export default function Home() {
       const gain = context.createGain();
       const compressor = context.createDynamicsCompressor();
       oscillator.type = "sawtooth";
-      oscillator.frequency.value = 72;
-      harmonic.type = "triangle";
-      harmonic.frequency.value = 146;
+      oscillator.frequency.value = 178;
+      harmonic.type = "sine";
+      harmonic.frequency.value = 356;
       modulator.type = "sine";
       modulator.frequency.value = 1.15;
       filter.type = "bandpass";
-      filter.frequency.value = 380;
-      filter.Q.value = 5.5;
+      filter.frequency.value = 360;
+      filter.Q.value = 7.2;
       formant.type = "bandpass";
-      formant.frequency.value = 760;
-      formant.Q.value = 7;
-      modDepth.gain.value = 95;
-      formantDepth.gain.value = 155;
-      harmonicGain.gain.value = 0.28;
+      formant.frequency.value = 720;
+      formant.Q.value = 8.2;
+      modDepth.gain.value = 55;
+      formantDepth.gain.value = 80;
+      harmonicGain.gain.value = 0.16;
       gain.gain.value = 0;
       compressor.threshold.value = -24;
       compressor.knee.value = 16;
@@ -311,7 +324,8 @@ export default function Home() {
       compressor.attack.value = 0.005;
       compressor.release.value = 0.16;
       oscillator.connect(filter).connect(gain);
-      harmonic.connect(harmonicGain).connect(formant).connect(gain);
+      oscillator.connect(formant).connect(gain);
+      harmonic.connect(harmonicGain).connect(gain);
       modulator.connect(modDepth).connect(filter.frequency);
       modulator.connect(formantDepth).connect(formant.frequency);
       gain.connect(compressor).connect(context.destination);
@@ -433,6 +447,22 @@ export default function Home() {
       cordBaseRef.current?.setAttribute("d", cordPath);
       cordStripeRef.current?.setAttribute("d", cordPath);
 
+      const targetWingSpread = Math.min(1, absoluteSpeed / 520);
+      wingSpreadRef.current +=
+        (targetWingSpread - wingSpreadRef.current) * (1 - Math.exp(-9 * delta));
+      const wingSpread = wingSpreadRef.current;
+      const gravitySwing = Math.sin(cordAngle) * (1 - wingSpread);
+      const flutterAmount =
+        absoluteSpeed > 70 && !reducedMotionRef.current ? 1.2 + wingSpread * 4.2 : 0;
+      const flutterPhase = time * (0.024 + absoluteSpeed * 0.000014);
+      const leftWingAngle =
+        12 - wingSpread * 35 + gravitySwing * 8 + Math.sin(flutterPhase) * flutterAmount;
+      const rightWingAngle =
+        -10 + wingSpread * 35 + gravitySwing * 5 +
+        Math.sin(flutterPhase + 1.85) * flutterAmount * 0.82;
+      cicadaRef.current?.style.setProperty("--wing-left-angle", `${leftWingAngle}deg`);
+      cicadaRef.current?.style.setProperty("--wing-right-angle", `${rightWingAngle}deg`);
+
       if (absoluteSpeed > 90) {
         wahAccumulatorRef.current += (absoluteSpeed * delta) / 360;
         const completedWahs = Math.floor(wahAccumulatorRef.current);
@@ -452,18 +482,20 @@ export default function Home() {
       const audio = audioRef.current;
       if (audio) {
         const wahPhase = ((((angleRef.current % 180) + 180) % 180) / 180) * Math.PI;
-        const wahEnvelope = 0.24 + 0.76 * Math.pow(Math.sin(wahPhase), 1.55);
+        const vowelOpen = Math.pow(Math.sin(wahPhase), 0.82);
+        const wahEnvelope = 0.2 + 0.8 * Math.pow(Math.sin(wahPhase), 1.35);
         const amount = soundOnRef.current
           ? Math.min(0.125, absoluteSpeed / 7_200) * wahEnvelope
           : 0;
         audio.gain.gain.setTargetAtTime(amount, audio.context.currentTime, 0.035);
+        const voicePitch = 178 + absoluteSpeed * 0.09 + vowelOpen * 8;
         audio.oscillator.frequency.setTargetAtTime(
-          72 + absoluteSpeed * 0.025,
+          voicePitch,
           audio.context.currentTime,
           0.04,
         );
         audio.harmonic.frequency.setTargetAtTime(
-          146 + absoluteSpeed * 0.052,
+          voicePitch * 2,
           audio.context.currentTime,
           0.04,
         );
@@ -473,22 +505,22 @@ export default function Home() {
           0.05,
         );
         audio.filter.frequency.setTargetAtTime(
-          380 + absoluteSpeed * 0.11,
+          360 + vowelOpen * 420 + absoluteSpeed * 0.06,
           audio.context.currentTime,
           0.045,
         );
         audio.formant.frequency.setTargetAtTime(
-          760 + absoluteSpeed * 0.18,
+          720 + vowelOpen * 520 + absoluteSpeed * 0.1,
           audio.context.currentTime,
           0.045,
         );
         audio.modDepth.gain.setTargetAtTime(
-          95 + absoluteSpeed * 0.09,
+          55 + absoluteSpeed * 0.045,
           audio.context.currentTime,
           0.05,
         );
         audio.formantDepth.gain.setTargetAtTime(
-          155 + absoluteSpeed * 0.12,
+          80 + absoluteSpeed * 0.07,
           audio.context.currentTime,
           0.05,
         );
@@ -789,7 +821,7 @@ export default function Home() {
                 <path ref={cordBaseRef} className="cord-base" d="M 50 0 C 70 92 70 218 50 300" />
                 <path ref={cordStripeRef} className="cord-stripe" d="M 50 0 C 70 92 70 218 50 300" />
               </svg>
-              <span className="cicada">
+              <span className="cicada" ref={cicadaRef}>
                 <span className="wing wing-left">
                   <i />
                 </span>
