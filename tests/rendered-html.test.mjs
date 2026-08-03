@@ -25,10 +25,12 @@ test("builds the complete bamboo cicada experience", async () => {
   assert.match(css, /\.stat-wahs small/);
   assert.match(css, /\.cicada-body/);
   assert.match(css, /\.head-band[\s\S]*right: 5%/);
-  assert.match(css, /\.wing-left[\s\S]*top: 5%/);
-  assert.match(css, /\.wing-right[\s\S]*top: 50%/);
+  assert.match(css, /\.wing-left[\s\S]*bottom: 50%[\s\S]*transform-origin: 91% 100%/);
+  assert.match(css, /\.wing-right[\s\S]*top: 50%[\s\S]*transform-origin: 91% 0%/);
   assert.match(css, /--wing-left-angle/);
   assert.match(css, /--wing-right-angle/);
+  assert.match(page, /const mirroredWingAngle/);
+  assert.match(page, /-mirroredWingAngle/);
   assert.match(css, /\.icon-action/);
   assert.match(css, /\.controls[\s\S]*position: fixed/);
   assert.match(css, /\.controls[\s\S]*flex-direction: column/);

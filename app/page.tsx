@@ -514,11 +514,10 @@ export default function Home() {
       const flutterAmount =
         absoluteSpeed > 70 && !reducedMotionRef.current ? 1.2 + wingSpread * 4.2 : 0;
       const flutterPhase = time * (0.024 + absoluteSpeed * 0.000014);
-      const leftWingAngle =
-        -6 + wingSpread * 31 + gravitySwing * 8 + Math.sin(flutterPhase) * flutterAmount;
+      const mirroredWingAngle = -6 + wingSpread * 31 + gravitySwing * 8;
+      const leftWingAngle = mirroredWingAngle + Math.sin(flutterPhase) * flutterAmount;
       const rightWingAngle =
-        7 - wingSpread * 32 + gravitySwing * 5 +
-        Math.sin(flutterPhase + 1.85) * flutterAmount * 0.82;
+        -mirroredWingAngle + Math.sin(flutterPhase + 1.85) * flutterAmount * 0.82;
       cicadaRef.current?.style.setProperty("--wing-left-angle", `${leftWingAngle}deg`);
       cicadaRef.current?.style.setProperty("--wing-right-angle", `${rightWingAngle}deg`);
 

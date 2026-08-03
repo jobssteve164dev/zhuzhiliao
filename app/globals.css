@@ -485,7 +485,7 @@ h1 em {
 
 .cicada {
   --wing-left-angle: -6deg;
-  --wing-right-angle: 7deg;
+  --wing-right-angle: 6deg;
   position: absolute;
   bottom: -50px;
   left: 50%;
@@ -562,6 +562,7 @@ h1 em {
   left: 7%;
   z-index: 2;
   display: block;
+  box-sizing: border-box;
   width: 55%;
   height: 45%;
   overflow: hidden;
@@ -609,18 +610,18 @@ h1 em {
 }
 
 .wing-left {
-  top: 5%;
+  top: auto;
+  bottom: 50%;
   border-radius: 82% 23% 70% 27%;
   transform: rotate(var(--wing-left-angle));
-  transform-origin: 91% 78%;
+  transform-origin: 91% 100%;
 }
 
 .wing-right {
   top: 50%;
-  right: auto;
   border-radius: 70% 27% 82% 23%;
   transform: rotate(var(--wing-right-angle));
-  transform-origin: 91% 22%;
+  transform-origin: 91% 0%;
 }
 
 .style-traditional .cicada-body {
