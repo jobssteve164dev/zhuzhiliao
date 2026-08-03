@@ -186,6 +186,23 @@ function visitorId() {
   return next;
 }
 
+function unlockAudioContext(context: AudioContext) {
+  if (context.state === "closed") return;
+
+  const buffer = context.createBuffer(1, 1, context.sampleRate);
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  source.connect(context.destination);
+  source.start(0);
+  source.addEventListener("ended", () => source.disconnect(), { once: true });
+
+  if (context.state !== "running") {
+    void context.resume().catch(() => {
+      // A later user gesture will retry if the embedded browser interrupts audio.
+    });
+  }
+}
+
 export default function Home() {
   const [toyStyle, setToyStyle] = useState<ToyStyle>("realistic");
   const [stats, setStats] = useState<Stats>({ online: 1, total: 1, wahs: 0, mine: 0 });
@@ -253,6 +270,7 @@ export default function Home() {
 
   const ensureAudio = useCallback(() => {
     if (!soundOnRef.current) return;
+    let created = false;
     if (!audioRef.current) {
       const AudioContextClass =
         window.AudioContext ??
@@ -300,6 +318,7 @@ export default function Home() {
       oscillator.start();
       harmonic.start();
       modulator.start();
+      created = true;
       audioRef.current = {
         context,
         oscillator,
@@ -315,8 +334,9 @@ export default function Home() {
       };
     }
 
-    if (audioRef.current.context.state === "suspended") {
-      void audioRef.current.context.resume();
+    const context = audioRef.current.context;
+    if (created || context.state !== "running") {
+      unlockAudioContext(context);
     }
   }, []);
 
@@ -615,7 +635,6 @@ export default function Home() {
 
   const startSpin = () => {
     pressedRef.current = true;
-    ensureAudio();
     nudge(72);
   };
 

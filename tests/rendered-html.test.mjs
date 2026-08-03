@@ -51,6 +51,9 @@ test("ships speed-linked sound, motion controls, and durable stats", async () =>
   assert.match(page, /createOscillator/);
   assert.match(page, /createBiquadFilter/);
   assert.match(page, /createDynamicsCompressor/);
+  assert.match(page, /createBufferSource/);
+  assert.match(page, /context\.state !== "running"/);
+  assert.match(page, /context\.resume\(\)\.catch/);
   assert.match(page, /harmonic/);
   assert.match(page, /modulator/);
   assert.match(page, /navigator\.vibrate/);
