@@ -78,9 +78,11 @@ test("ships speed-linked sound, motion controls, and durable stats", async () =>
   assert.match(page, /const frictionPitch = Math\.min\(195/);
   assert.match(page, /24 \+ \(absoluteSpeed \/ 360\) \* 4\.5/);
   assert.match(page, /formant\.frequency\.value = 1050/);
-  assert.match(page, /upperFormant\.frequency\.value = 2150/);
-  assert.match(page, /thirdFormant\.frequency\.value = 3350/);
-  assert.match(page, /noiseFilter\.frequency\.value = 2500/);
+  assert.match(page, /upperFormant\.frequency\.value = 1850/);
+  assert.match(page, /thirdFormant\.frequency\.value = 2800/);
+  assert.match(page, /noiseFilter\.frequency\.value = 1750/);
+  assert.match(page, /toneFilter\.frequency\.value = 1700/);
+  assert.match(page, /toneFilter\.gain\.value = -9/);
   assert.match(page, /cordSagRef/);
   assert.match(page, /Math\.sin\(pendulumAngle\)/);
   assert.match(page, /cordBaseRef/);

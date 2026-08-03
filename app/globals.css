@@ -154,9 +154,8 @@ button:focus-visible {
 }
 
 .topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  position: relative;
+  display: block;
   margin-left: auto;
 }
 
@@ -894,10 +893,14 @@ footer {
 }
 
 .szlk-entry {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 4;
   display: inline-flex;
-  min-height: 38px;
+  min-height: 22px;
   align-items: center;
-  padding: 7px 9px;
+  padding: 2px 4px;
   border-radius: 999px;
   color: #8f2b21;
   font-family: "ZhuZhi Sans", system-ui, sans-serif;
@@ -905,6 +908,7 @@ footer {
   font-weight: 800;
   letter-spacing: 0.04em;
   text-decoration: none;
+  white-space: nowrap;
   transition:
     color 180ms ease,
     background-color 180ms ease,
@@ -962,13 +966,9 @@ footer {
     font-size: 10px;
   }
 
-  .topbar-actions {
-    gap: 6px;
-  }
-
   .szlk-entry {
-    min-height: 38px;
-    padding-inline: 7px;
+    min-height: 22px;
+    padding-inline: 4px;
     font-size: 10px;
   }
 
