@@ -213,7 +213,7 @@ export default function Home() {
     const update = async () => {
       if (syncInFlight) return;
       syncInFlight = true;
-      const wahs = pendingWahsRef.current;
+      const wahs = Math.min(500, pendingWahsRef.current);
       pendingWahsRef.current -= wahs;
       try {
         const response = await fetch("/api/stats", {
@@ -244,13 +244,13 @@ export default function Home() {
     document.addEventListener("visibilitychange", onVisibility);
 
     const onPageHide = () => {
-      const wahs = pendingWahsRef.current;
-      if (wahs <= 0) return;
-      const payload = new Blob(
-        [JSON.stringify({ visitorId: visitorId(), wahs })],
-        { type: "application/json" },
-      );
-      if (navigator.sendBeacon("/api/stats", payload)) {
+      while (pendingWahsRef.current > 0) {
+        const wahs = Math.min(500, pendingWahsRef.current);
+        const payload = new Blob(
+          [JSON.stringify({ visitorId: visitorId(), wahs })],
+          { type: "application/json" },
+        );
+        if (!navigator.sendBeacon("/api/stats", payload)) break;
         pendingWahsRef.current -= wahs;
       }
     };
