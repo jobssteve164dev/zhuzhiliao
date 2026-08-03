@@ -63,6 +63,8 @@ test("ships speed-linked sound, motion controls, and durable stats", async () =>
   assert.match(page, /cycleStyle/);
   assert.match(page, /emitWah/);
   assert.match(page, /wah\.animate/);
+  assert.match(page, /Math\.random\(\) \* Math\.PI \* 2/);
+  assert.match(page, /Math\.min\(0\.125, absoluteSpeed \/ 7_200\)/);
   assert.match(page, /cordSagRef/);
   assert.match(page, /Math\.sin\(pendulumAngle\)/);
   assert.match(page, /cordBaseRef/);

@@ -332,8 +332,8 @@ export default function Home() {
     const layer = wahLayerRef.current;
     if (!layer || layer.childElementCount >= 6) return;
     const size = layer.clientWidth;
-    const angle = (angleRef.current * Math.PI) / 180;
-    const radius = size * 0.36;
+    const angle = Math.random() * Math.PI * 2;
+    const radius = size * (0.34 + Math.random() * 0.05);
     const startX = size / 2 + Math.sin(angle) * radius;
     const startY = size / 2 + Math.cos(angle) * radius;
     const distance = Math.min(118, 58 + speed * 0.055);
@@ -434,7 +434,7 @@ export default function Home() {
         const wahPhase = ((((angleRef.current % 180) + 180) % 180) / 180) * Math.PI;
         const wahEnvelope = 0.24 + 0.76 * Math.pow(Math.sin(wahPhase), 1.55);
         const amount = soundOnRef.current
-          ? Math.min(0.078, absoluteSpeed / 11_800) * wahEnvelope
+          ? Math.min(0.125, absoluteSpeed / 7_200) * wahEnvelope
           : 0;
         audio.gain.gain.setTargetAtTime(amount, audio.context.currentTime, 0.035);
         audio.oscillator.frequency.setTargetAtTime(
