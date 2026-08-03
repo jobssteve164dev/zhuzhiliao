@@ -15,4 +15,10 @@ npm run dev
 npm test
 ```
 
-生产版本部署为 Cloudflare Worker，D1 绑定名为 `DB`。
+生产版本直接部署在项目所有者的 Cloudflare 账号中，D1 绑定名为 `DB`。发布前从受控的本地环境文件导出 `CF_ACCOUNT_ID` 和 `CF_API_TOKEN`，然后依次运行：
+
+```bash
+npm run build
+npm run cf:migrate
+npm run cf:deploy
+```

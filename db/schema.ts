@@ -7,6 +7,7 @@ export const visitors = sqliteTable(
     visitorId: text("visitor_id").primaryKey(),
     firstSeen: integer("first_seen").notNull().default(sql`(unixepoch())`),
     lastSeen: integer("last_seen").notNull().default(sql`(unixepoch())`),
+    wahCount: integer("wah_count").notNull().default(0),
   },
   (table) => [index("idx_visitors_last_seen").on(table.lastSeen)],
 );

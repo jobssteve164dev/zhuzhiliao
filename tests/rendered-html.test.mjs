@@ -12,7 +12,8 @@ test("builds the complete bamboo cicada experience", async () => {
   assert.match(layout, /<html lang="zh-CN">/);
   assert.match(layout, /在线转竹知了/);
   assert.match(page, /千万以内/);
-  assert.match(page, /按住竹知了 · 转起来/);
+  assert.match(page, /按住屏幕 · 转起来/);
+  assert.match(page, /setPointerCapture/);
   assert.match(page, /开启摇一摇/);
   assert.match(page, /仿真/);
   assert.match(page, /传统/);
@@ -20,7 +21,18 @@ test("builds the complete bamboo cicada experience", async () => {
   assert.match(page, /人正转/);
   assert.match(page, /人玩过/);
   assert.match(page, /声哇/);
+  assert.match(page, /我的.*哇/);
+  assert.match(css, /\.stat-wahs small/);
   assert.match(css, /\.cicada-body/);
+  assert.match(css, /\.head-band[\s\S]*right: 5%/);
+  assert.match(css, /\.wing-left[\s\S]*top: 5%/);
+  assert.match(css, /\.wing-right[\s\S]*top: 50%/);
+  assert.match(css, /\.icon-action/);
+  assert.match(css, /\.controls[\s\S]*position: fixed/);
+  assert.match(css, /\.controls[\s\S]*flex-direction: column/);
+  assert.match(page, /createShareCard/);
+  assert.match(page, /zhuzhiliao\.szlk\.uk/);
+  assert.match(page, /带二维码的竹知了分享卡/);
   assert.match(css, /@media \(max-width: 760px\)/);
   assert.doesNotMatch(page + layout, /codex-preview|SkeletonPreview|Your site is taking shape/);
   await access(new URL("../dist/server/index.js", import.meta.url));
@@ -28,28 +40,45 @@ test("builds the complete bamboo cicada experience", async () => {
 });
 
 test("ships speed-linked sound, motion controls, and durable stats", async () => {
-  const [page, route, hosting, packageJson] = await Promise.all([
+  const [page, css, route, wrangler, packageJson] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
     readFile(new URL("../app/api/stats/route.ts", import.meta.url), "utf8"),
-    readFile(new URL("../.openai/hosting.json", import.meta.url), "utf8"),
+    readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"),
     readFile(new URL("../package.json", import.meta.url), "utf8"),
   ]);
 
   assert.match(page, /createOscillator/);
   assert.match(page, /createBiquadFilter/);
+  assert.match(page, /createDynamicsCompressor/);
+  assert.match(page, /harmonic/);
   assert.match(page, /modulator/);
   assert.match(page, /navigator\.vibrate/);
   assert.match(page, /pendingWahs/);
   assert.match(page, /Math\.abs\(speedRef\.current\)/);
   assert.match(page, /requestPermission/);
   assert.match(page, /devicemotion/);
+  assert.match(page, /force > 5\.8/);
+  assert.match(page, /Math\.hypot/);
+  assert.match(page, /cycleStyle/);
+  assert.match(page, /emitWah/);
+  assert.match(page, /wah\.animate/);
+  assert.match(page, /cordSagRef/);
+  assert.match(page, /Math\.sin\(pendulumAngle\)/);
+  assert.match(page, /cordBaseRef/);
+  assert.match(css, /\.flying-wah/);
+  assert.match(css, /\.cord-stripe/);
   assert.match(page, /requestAnimationFrame/);
   assert.match(route, /ON CONFLICT\(visitor_id\) DO UPDATE/);
   assert.match(route, /last_seen >= unixepoch\(\) - 35/);
   assert.match(route, /wah_count/);
-  const hostingConfig = JSON.parse(hosting);
-  assert.equal(hostingConfig.d1, "DB");
-  assert.equal(hostingConfig.r2, null);
-  assert.match(hostingConfig.project_id, /^appgprj_/);
+  assert.match(route, /AS mine/);
+  assert.match(route, /wah_count = wah_count \+ excluded\.wah_count/);
+  const workerConfig = JSON.parse(wrangler);
+  assert.equal(workerConfig.name, "zhuzhiliao");
+  assert.equal(workerConfig.d1_databases[0].binding, "DB");
+  assert.equal(workerConfig.d1_databases[0].database_name, "zhuzhiliao-db");
+  assert.equal(workerConfig.assets.binding, "ASSETS");
+  assert.match(packageJson, /"qrcode"/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
 });

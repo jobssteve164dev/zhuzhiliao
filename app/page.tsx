@@ -8,6 +8,7 @@ type Stats = {
   online: number;
   total: number;
   wahs: number;
+  mine: number;
 };
 
 const styles: Array<{ id: ToyStyle; label: string; detail: string }> = [
@@ -15,6 +16,165 @@ const styles: Array<{ id: ToyStyle; label: string; detail: string }> = [
   { id: "traditional", label: "传统", detail: "朱漆" },
   { id: "paper", label: "纸艺", detail: "剪纸" },
 ];
+
+function ThemeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3.5c-3.2 0-5.8 2.25-5.8 5.05 0 1.67.93 2.8 2.18 3.83.9.74 1.47 1.3 1.47 2.17 0 .78-.43 1.33-1.02 2.08-.47.6-.28 1.48.42 1.8 1.05.5 2.13.75 3.25.75 4.6 0 8.3-3.12 8.3-7.53C20.8 6.62 16.9 3.5 12 3.5Z" />
+      <circle cx="8.7" cy="8.2" r="1" />
+      <circle cx="12.2" cy="6.8" r="1" />
+      <circle cx="15.6" cy="8.2" r="1" />
+    </svg>
+  );
+}
+
+function SoundIcon({ enabled }: { enabled: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 9.5v5h3.4l4.1 3.3V6.2L7.4 9.5H4Z" />
+      {enabled ? (
+        <>
+          <path d="M15 9.2c1.2 1.45 1.2 4.15 0 5.6" />
+          <path d="M18 6.8c2.7 2.7 2.7 7.7 0 10.4" />
+        </>
+      ) : (
+        <path d="m15.5 9 5 6m0-6-5 6" />
+      )}
+    </svg>
+  );
+}
+
+function MotionIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="7.5" y="4" width="9" height="16" rx="2.2" />
+      <path d="M3.8 8.5c-1.05 2.2-1.05 4.8 0 7M20.2 8.5c1.05 2.2 1.05 4.8 0 7M10.5 17h3" />
+    </svg>
+  );
+}
+
+function ShareIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="18" cy="5" r="2.2" />
+      <circle cx="6" cy="12" r="2.2" />
+      <circle cx="18" cy="19" r="2.2" />
+      <path d="m8 11 7.8-4.6M8 13l7.8 4.6" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m6 6 12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
+const SHARE_URL = "https://zhuzhiliao.szlk.uk";
+
+function loadImage(source: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = source;
+  });
+}
+
+async function createShareCard(style: ToyStyle) {
+  const { toDataURL } = await import("qrcode");
+  const qrSource = await toDataURL(SHARE_URL, {
+    width: 280,
+    margin: 1,
+    color: { dark: "#252218", light: "#fffaf0" },
+  });
+  const qr = await loadImage(qrSource);
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1440;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("无法生成分享卡");
+
+  const palette = {
+    realistic: { body: "#667b49", wing: "#e6d397", accent: "#b52d22" },
+    traditional: { body: "#ca8141", wing: "#e4c57d", accent: "#a92b21" },
+    paper: { body: "#d74636", wing: "#e95847", accent: "#8f1e18" },
+  }[style];
+  const background = context.createLinearGradient(0, 0, 1080, 1440);
+  background.addColorStop(0, "#f9edc3");
+  background.addColorStop(0.55, "#f0cf7d");
+  background.addColorStop(1, "#dca54d");
+  context.fillStyle = background;
+  context.fillRect(0, 0, 1080, 1440);
+  context.fillStyle = "rgba(255, 250, 218, 0.44)";
+  context.beginPath();
+  context.arc(800, 360, 245, 0, Math.PI * 2);
+  context.fill();
+
+  context.textAlign = "center";
+  context.fillStyle = "#2b2619";
+  context.font = '900 94px "ZhuZhi Serif", serif';
+  context.fillText("千万以内", 540, 180);
+  context.fillStyle = palette.accent;
+  context.font = '900 66px "ZhuZhi Serif", serif';
+  context.fillText("最好玩的竹知了", 540, 270);
+  context.fillStyle = "#62553a";
+  context.font = '700 32px "ZhuZhi Sans", sans-serif';
+  context.fillText("按住屏幕，听见夏天", 540, 330);
+
+  context.save();
+  context.translate(540, 650);
+  context.rotate(-0.1);
+  context.strokeStyle = "#b4372b";
+  context.lineWidth = 9;
+  context.setLineDash([18, 12]);
+  context.beginPath();
+  context.moveTo(0, -300);
+  context.lineTo(0, -80);
+  context.stroke();
+  context.setLineDash([]);
+  context.fillStyle = palette.wing;
+  context.strokeStyle = "rgba(88, 66, 25, 0.38)";
+  context.lineWidth = 4;
+  for (const direction of [-1, 1]) {
+    context.save();
+    context.translate(-75, direction * 58);
+    context.rotate(direction * 0.24);
+    context.beginPath();
+    context.ellipse(-78, 0, 150, 62, 0, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.restore();
+  }
+  context.fillStyle = palette.body;
+  context.beginPath();
+  context.roundRect(-130, -58, 300, 116, 58);
+  context.fill();
+  context.stroke();
+  context.fillStyle = palette.accent;
+  context.fillRect(88, -56, 50, 112);
+  context.fillStyle = "#171812";
+  context.beginPath();
+  context.arc(112, -62, 15, 0, Math.PI * 2);
+  context.arc(112, 62, 15, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+
+  context.fillStyle = "rgba(255, 250, 232, 0.9)";
+  context.beginPath();
+  context.roundRect(315, 875, 450, 430, 52);
+  context.fill();
+  context.drawImage(qr, 400, 920, 280, 280);
+  context.fillStyle = "#332d20";
+  context.font = '700 31px "ZhuZhi Sans", sans-serif';
+  context.fillText("扫码一起转竹知了", 540, 1255);
+  context.fillStyle = "#786b50";
+  context.font = '400 24px "ZhuZhi Sans", sans-serif';
+  context.fillText("zhuzhiliao.szlk.uk", 540, 1295);
+  return canvas.toDataURL("image/png");
+}
 
 function visitorId() {
   const key = "zhuzhiliao-visitor";
@@ -28,17 +188,23 @@ function visitorId() {
 
 export default function Home() {
   const [toyStyle, setToyStyle] = useState<ToyStyle>("realistic");
-  const [stats, setStats] = useState<Stats>({ online: 1, total: 1, wahs: 0 });
+  const [stats, setStats] = useState<Stats>({ online: 1, total: 1, wahs: 0, mine: 0 });
   const [motionState, setMotionState] = useState<"idle" | "ready" | "denied">(
     "idle",
   );
   const [soundOn, setSoundOn] = useState(true);
-  const [status, setStatus] = useState("按住竹知了 · 转起来");
+  const [status, setStatus] = useState("按住屏幕 · 转起来");
+  const [shareCard, setShareCard] = useState<string | null>(null);
+  const [shareBusy, setShareBusy] = useState(false);
 
   const orbitRef = useRef<HTMLDivElement>(null);
+  const cordBaseRef = useRef<SVGPathElement>(null);
+  const cordStripeRef = useRef<SVGPathElement>(null);
+  const wahLayerRef = useRef<HTMLSpanElement>(null);
   const pressedRef = useRef(false);
   const angleRef = useRef(72);
   const speedRef = useRef(0);
+  const cordSagRef = useRef(20);
   const frameRef = useRef<number | null>(null);
   const lastFrameRef = useRef<number | null>(null);
   const lastStatusRef = useRef(0);
@@ -48,10 +214,15 @@ export default function Home() {
   const audioRef = useRef<{
     context: AudioContext;
     oscillator: OscillatorNode;
+    harmonic: OscillatorNode;
     modulator: OscillatorNode;
     filter: BiquadFilterNode;
+    formant: BiquadFilterNode;
     modDepth: GainNode;
+    formantDepth: GainNode;
+    harmonicGain: GainNode;
     gain: GainNode;
+    compressor: DynamicsCompressorNode;
   } | null>(null);
   const soundOnRef = useRef(true);
 
@@ -66,6 +237,20 @@ export default function Home() {
     }
   }, [soundOn]);
 
+  useEffect(() => {
+    if (!shareCard) return;
+    const previousOverflow = document.body.style.overflow;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShareCard(null);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [shareCard]);
+
   const ensureAudio = useCallback(() => {
     if (!soundOnRef.current) return;
     if (!audioRef.current) {
@@ -77,30 +262,56 @@ export default function Home() {
 
       const context = new AudioContextClass();
       const oscillator = context.createOscillator();
+      const harmonic = context.createOscillator();
       const modulator = context.createOscillator();
       const filter = context.createBiquadFilter();
+      const formant = context.createBiquadFilter();
       const modDepth = context.createGain();
+      const formantDepth = context.createGain();
+      const harmonicGain = context.createGain();
       const gain = context.createGain();
+      const compressor = context.createDynamicsCompressor();
       oscillator.type = "sawtooth";
-      oscillator.frequency.value = 68;
+      oscillator.frequency.value = 72;
+      harmonic.type = "triangle";
+      harmonic.frequency.value = 146;
       modulator.type = "sine";
-      modulator.frequency.value = 1.4;
+      modulator.frequency.value = 1.15;
       filter.type = "bandpass";
-      filter.frequency.value = 360;
-      filter.Q.value = 2.2;
-      modDepth.gain.value = 170;
+      filter.frequency.value = 380;
+      filter.Q.value = 5.5;
+      formant.type = "bandpass";
+      formant.frequency.value = 760;
+      formant.Q.value = 7;
+      modDepth.gain.value = 95;
+      formantDepth.gain.value = 155;
+      harmonicGain.gain.value = 0.28;
       gain.gain.value = 0;
-      oscillator.connect(filter).connect(gain).connect(context.destination);
+      compressor.threshold.value = -24;
+      compressor.knee.value = 16;
+      compressor.ratio.value = 3;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.16;
+      oscillator.connect(filter).connect(gain);
+      harmonic.connect(harmonicGain).connect(formant).connect(gain);
       modulator.connect(modDepth).connect(filter.frequency);
+      modulator.connect(formantDepth).connect(formant.frequency);
+      gain.connect(compressor).connect(context.destination);
       oscillator.start();
+      harmonic.start();
       modulator.start();
       audioRef.current = {
         context,
         oscillator,
+        harmonic,
         modulator,
         filter,
+        formant,
         modDepth,
+        formantDepth,
+        harmonicGain,
         gain,
+        compressor,
       };
     }
 
@@ -117,6 +328,56 @@ export default function Home() {
     [ensureAudio],
   );
 
+  const emitWah = useCallback((speed: number) => {
+    const layer = wahLayerRef.current;
+    if (!layer || layer.childElementCount >= 6) return;
+    const size = layer.clientWidth;
+    const angle = (angleRef.current * Math.PI) / 180;
+    const radius = size * 0.36;
+    const startX = size / 2 + Math.sin(angle) * radius;
+    const startY = size / 2 + Math.cos(angle) * radius;
+    const distance = Math.min(118, 58 + speed * 0.055);
+    const direction = speedRef.current >= 0 ? 1 : -1;
+    const deltaX = Math.cos(angle) * distance * direction;
+    const deltaY = -Math.sin(angle) * distance * direction;
+    const tilt = ((angleRef.current + 12) % 42) - 21;
+    const wah = document.createElement("span");
+    wah.className = "flying-wah";
+    wah.textContent = "哇";
+    wah.style.left = `${startX}px`;
+    wah.style.top = `${startY}px`;
+    wah.style.fontSize = `${Math.min(38, 21 + speed * 0.016)}px`;
+    layer.appendChild(wah);
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const animation = wah.animate(
+      reducedMotion
+        ? [
+            { opacity: 0, transform: "translate(-50%, -50%) scale(.75)" },
+            { opacity: 0.82, transform: "translate(-50%, -50%) scale(1)" },
+            { opacity: 0, transform: "translate(-50%, -50%) scale(.8)" },
+          ]
+        : [
+            {
+              opacity: 0,
+              transform: `translate(-50%, -50%) translate(0, 0) scale(.28) rotate(${tilt}deg)`,
+            },
+            {
+              opacity: 0.96,
+              transform: `translate(-50%, -50%) translate(${deltaX * 0.48}px, ${deltaY * 0.48}px) scale(1.28) rotate(${tilt + 5}deg)`,
+              offset: 0.46,
+            },
+            {
+              opacity: 0,
+              transform: `translate(-50%, -50%) translate(${deltaX}px, ${deltaY}px) scale(.55) rotate(${tilt + 12}deg)`,
+            },
+          ],
+      { duration: reducedMotion ? 420 : 820, easing: "cubic-bezier(.2,.72,.25,1)" },
+    );
+    animation.addEventListener("finish", () => wah.remove(), { once: true });
+    animation.addEventListener("cancel", () => wah.remove(), { once: true });
+  }, []);
+
   useEffect(() => {
     const tick = (time: number) => {
       const previous = lastFrameRef.current ?? time;
@@ -126,7 +387,13 @@ export default function Home() {
       if (pressedRef.current) {
         speedRef.current = Math.min(980, speedRef.current + 920 * delta);
       } else {
-        speedRef.current *= Math.exp(-1.45 * delta);
+        if (Math.abs(speedRef.current) < 110) {
+          const pendulumAngle = (angleRef.current * Math.PI) / 180;
+          speedRef.current += -Math.sin(pendulumAngle) * 150 * delta;
+          speedRef.current *= Math.exp(-1.9 * delta);
+        } else {
+          speedRef.current *= Math.exp(-1.45 * delta);
+        }
         if (Math.abs(speedRef.current) < 0.8) speedRef.current = 0;
       }
 
@@ -135,6 +402,16 @@ export default function Home() {
       if (orbitRef.current) {
         orbitRef.current.style.transform = `rotate(${angleRef.current}deg)`;
       }
+      const cordAngle = (angleRef.current * Math.PI) / 180;
+      const slack = 1 - Math.min(1, absoluteSpeed / 340);
+      const sagDirection = Math.sin(cordAngle) >= 0 ? 1 : -1;
+      const targetSag = (18 + 24 * Math.abs(Math.sin(cordAngle))) * slack * sagDirection;
+      cordSagRef.current +=
+        (targetSag - cordSagRef.current) * (1 - Math.exp(-7 * delta));
+      const cordControl = 50 + cordSagRef.current;
+      const cordPath = `M 50 0 C ${cordControl} 92 ${cordControl} 218 50 300`;
+      cordBaseRef.current?.setAttribute("d", cordPath);
+      cordStripeRef.current?.setAttribute("d", cordPath);
 
       if (absoluteSpeed > 90) {
         wahAccumulatorRef.current += (absoluteSpeed * delta) / 360;
@@ -142,6 +419,9 @@ export default function Home() {
         if (completedWahs > 0) {
           wahAccumulatorRef.current -= completedWahs;
           pendingWahsRef.current += completedWahs;
+          for (let index = 0; index < Math.min(completedWahs, 2); index += 1) {
+            emitWah(absoluteSpeed);
+          }
           if (time - lastVibrateRef.current > 280) {
             navigator.vibrate?.(absoluteSpeed > 680 ? 18 : 10);
             lastVibrateRef.current = time;
@@ -151,27 +431,44 @@ export default function Home() {
 
       const audio = audioRef.current;
       if (audio) {
+        const wahPhase = ((((angleRef.current % 180) + 180) % 180) / 180) * Math.PI;
+        const wahEnvelope = 0.24 + 0.76 * Math.pow(Math.sin(wahPhase), 1.55);
         const amount = soundOnRef.current
-          ? Math.min(0.064, absoluteSpeed / 13_500)
+          ? Math.min(0.078, absoluteSpeed / 11_800) * wahEnvelope
           : 0;
         audio.gain.gain.setTargetAtTime(amount, audio.context.currentTime, 0.035);
         audio.oscillator.frequency.setTargetAtTime(
-          54 + absoluteSpeed * 0.085,
+          72 + absoluteSpeed * 0.025,
+          audio.context.currentTime,
+          0.04,
+        );
+        audio.harmonic.frequency.setTargetAtTime(
+          146 + absoluteSpeed * 0.052,
           audio.context.currentTime,
           0.04,
         );
         audio.modulator.frequency.setTargetAtTime(
-          Math.max(0.8, absoluteSpeed / 170),
+          1.15 + absoluteSpeed / 190,
           audio.context.currentTime,
           0.05,
         );
         audio.filter.frequency.setTargetAtTime(
-          270 + absoluteSpeed * 0.3,
+          380 + absoluteSpeed * 0.11,
+          audio.context.currentTime,
+          0.045,
+        );
+        audio.formant.frequency.setTargetAtTime(
+          760 + absoluteSpeed * 0.18,
           audio.context.currentTime,
           0.045,
         );
         audio.modDepth.gain.setTargetAtTime(
-          120 + absoluteSpeed * 0.16,
+          95 + absoluteSpeed * 0.09,
+          audio.context.currentTime,
+          0.05,
+        );
+        audio.formantDepth.gain.setTargetAtTime(
+          155 + absoluteSpeed * 0.12,
           audio.context.currentTime,
           0.05,
         );
@@ -186,7 +483,7 @@ export default function Home() {
               ? "哇——哇——"
               : speed > 130
                 ? "哇、哇、哇"
-                : "按住竹知了 · 转起来",
+                : "按住屏幕 · 转起来",
         );
         lastStatusRef.current = time;
       }
@@ -200,11 +497,12 @@ export default function Home() {
       const audio = audioRef.current;
       if (audio) {
         audio.oscillator.stop();
+        audio.harmonic.stop();
         audio.modulator.stop();
         void audio.context.close();
       }
     };
-  }, []);
+  }, [emitWah]);
 
   useEffect(() => {
     let stopped = false;
@@ -279,26 +577,31 @@ export default function Home() {
         return;
       }
 
-      let previous = { x: 0, y: 0, z: 0 };
+      let previous: { x: number; y: number; z: number } | null = null;
       let lastShake = 0;
       const onMotion = (event: DeviceMotionEvent) => {
-        const acceleration = event.accelerationIncludingGravity;
+        const acceleration = event.acceleration ?? event.accelerationIncludingGravity;
         if (!acceleration) return;
         const current = {
           x: acceleration.x ?? 0,
           y: acceleration.y ?? 0,
           z: acceleration.z ?? 0,
         };
-        const force =
-          Math.abs(current.x - previous.x) +
-          Math.abs(current.y - previous.y) +
-          Math.abs(current.z - previous.z);
+        if (!previous) {
+          previous = current;
+          return;
+        }
+        const force = Math.hypot(
+          current.x - previous.x,
+          current.y - previous.y,
+          current.z - previous.z,
+        );
         previous = current;
 
         const now = performance.now();
-        if (force > 17 && now - lastShake > 220) {
-          nudge(Math.min(520, force * 18));
-          navigator.vibrate?.(12);
+        if (force > 5.8 && now - lastShake > 105) {
+          nudge(Math.min(680, 150 + force * 34));
+          navigator.vibrate?.(10);
           lastShake = now;
         }
       };
@@ -320,8 +623,77 @@ export default function Home() {
     pressedRef.current = false;
   };
 
+  const cycleStyle = () => {
+    setToyStyle((current) => {
+      const index = styles.findIndex((style) => style.id === current);
+      return styles[(index + 1) % styles.length].id;
+    });
+  };
+
+  const currentStyle = styles.find((style) => style.id === toyStyle) ?? styles[0];
+
+  const openShareCard = async () => {
+    if (shareBusy) return;
+    setShareBusy(true);
+    try {
+      setShareCard(await createShareCard(toyStyle));
+    } catch {
+      setStatus("分享卡没生成出来 · 再试一次");
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
+  const saveShareCard = () => {
+    if (!shareCard) return;
+    const link = document.createElement("a");
+    link.href = shareCard;
+    link.download = "在线竹知了-分享卡.png";
+    link.click();
+  };
+
+  const shareImage = async () => {
+    if (!shareCard) return;
+    const blob = await (await fetch(shareCard)).blob();
+    const file = new File([blob], "在线竹知了.png", { type: "image/png" });
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({
+          title: "在线竹知了",
+          text: "按住屏幕，听见夏天",
+          files: [file],
+        });
+      } catch (error) {
+        if (!(error instanceof DOMException) || error.name !== "AbortError") {
+          saveShareCard();
+        }
+      }
+      return;
+    }
+    saveShareCard();
+  };
+
   return (
-    <main className={`page style-${toyStyle}`}>
+    <main
+      className={`page style-${toyStyle}`}
+      onPointerDown={(event) => {
+        const target = event.target;
+        if (
+          target instanceof Element &&
+          target.closest("button, a, [role='dialog'], .share-backdrop")
+        ) {
+          return;
+        }
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // Embedded browsers may expose pointer events without capture.
+        }
+        startSpin();
+      }}
+      onPointerUp={stopSpin}
+      onPointerCancel={stopSpin}
+    >
       <div className="sun" aria-hidden="true" />
       <div className="leaf-shadow" aria-hidden="true" />
 
@@ -340,8 +712,11 @@ export default function Home() {
             <strong>{stats.total.toLocaleString("zh-CN")}</strong> 人玩过
           </span>
           <span className="stat-divider" aria-hidden="true" />
-          <span className="stat-item">
-            <strong>{(stats.wahs ?? 0).toLocaleString("zh-CN")}</strong> 声哇
+          <span className="stat-item stat-wahs">
+            <span>
+              <strong>{(stats.wahs ?? 0).toLocaleString("zh-CN")}</strong> 声哇
+            </span>
+            <small>我的 {(stats.mine ?? 0).toLocaleString("zh-CN")} 哇</small>
           </span>
         </div>
       </header>
@@ -385,12 +760,16 @@ export default function Home() {
           >
             <span className="motion-ring motion-ring-one" aria-hidden="true" />
             <span className="motion-ring motion-ring-two" aria-hidden="true" />
+            <span className="wah-layer" ref={wahLayerRef} aria-hidden="true" />
             <span className="pivot" aria-hidden="true">
               <span className="handle" />
               <span className="handle-cap" />
             </span>
             <span className="orbit" ref={orbitRef} aria-hidden="true">
-              <span className="cord" />
+              <svg className="cord" viewBox="0 0 100 300" preserveAspectRatio="none">
+                <path ref={cordBaseRef} className="cord-base" d="M 50 0 C 70 92 70 218 50 300" />
+                <path ref={cordStripeRef} className="cord-stripe" d="M 50 0 C 70 92 70 218 50 300" />
+              </svg>
               <span className="cicada">
                 <span className="wing wing-left">
                   <i />
@@ -407,56 +786,92 @@ export default function Home() {
                 </span>
               </span>
             </span>
-            <span className="press-label">
-              <strong>{status}</strong>
-              <small>长按或按住空格</small>
-            </span>
+            <span className="press-label">{status}</span>
           </button>
         </div>
       </section>
 
       <section className="controls" aria-label="玩法设置">
-        <div className="style-picker">
-          <span className="control-label">换一只</span>
-          <div className="style-options">
-            {styles.map((style) => (
-              <button
-                key={style.id}
-                type="button"
-                className={toyStyle === style.id ? "active" : ""}
-                aria-pressed={toyStyle === style.id}
-                onClick={() => setToyStyle(style.id)}
-              >
-                <span>{style.label}</span>
-                <small>{style.detail}</small>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="extra-actions">
-          <button
-            type="button"
-            className="secondary-action"
-            onClick={() => setSoundOn((value) => !value)}
-            aria-pressed={soundOn}
-          >
-            声音 {soundOn ? "开" : "关"}
-          </button>
-          <button
-            type="button"
-            className={`motion-action motion-${motionState}`}
-            onClick={() => void enableMotion()}
-            disabled={motionState === "ready"}
-          >
-            {motionState === "ready"
+        <button
+          type="button"
+          className={`icon-action theme-action theme-${toyStyle}`}
+          onClick={cycleStyle}
+          aria-label={`切换竹知了样式，当前${currentStyle.label}`}
+          title={`当前${currentStyle.label}，点击切换`}
+        >
+          <ThemeIcon />
+        </button>
+        <button
+          type="button"
+          className={`icon-action sound-action ${soundOn ? "is-active" : ""}`}
+          onClick={() => setSoundOn((value) => !value)}
+          aria-label={soundOn ? "关闭声音" : "开启声音"}
+          aria-pressed={soundOn}
+          title={soundOn ? "声音已开启" : "声音已关闭"}
+        >
+          <SoundIcon enabled={soundOn} />
+        </button>
+        <button
+          type="button"
+          className={`icon-action motion-action motion-${motionState}`}
+          onClick={() => void enableMotion()}
+          disabled={motionState === "ready"}
+          aria-label={
+            motionState === "ready"
               ? "摇一摇已开启"
               : motionState === "denied"
-                ? "未获得摇动权限"
-                : "开启摇一摇"}
-          </button>
-        </div>
+                ? "重新申请摇一摇权限"
+                : "开启摇一摇"
+          }
+          title={motionState === "ready" ? "摇一摇已开启" : "开启摇一摇"}
+        >
+          <MotionIcon />
+        </button>
+        <button
+          type="button"
+          className={`icon-action share-action ${shareBusy ? "is-busy" : ""}`}
+          onClick={() => void openShareCard()}
+          disabled={shareBusy}
+          aria-label={shareBusy ? "正在生成分享卡" : "生成分享卡"}
+          title="生成分享卡"
+        >
+          <ShareIcon />
+        </button>
       </section>
+
+      {shareCard ? (
+        <div className="share-backdrop" role="presentation" onClick={() => setShareCard(null)}>
+          <section
+            className="share-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="share-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="share-sheet-header">
+              <h2 id="share-title">分享这只竹知了</h2>
+              <button
+                type="button"
+                className="share-close"
+                onClick={() => setShareCard(null)}
+                aria-label="关闭分享卡"
+              >
+                <CloseIcon />
+              </button>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="share-card-preview" src={shareCard} alt="带二维码的竹知了分享卡" />
+            <div className="share-sheet-actions">
+              <button type="button" className="share-primary" onClick={() => void shareImage()}>
+                分享图片
+              </button>
+              <button type="button" className="share-secondary" onClick={saveShareCard}>
+                保存图片
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : null}
 
       <footer>
         <span>竹一转 · 夏天就来了</span>
