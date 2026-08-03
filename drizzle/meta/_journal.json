@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1785769686581,
+      "tag": "0000_boring_violations",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1785769701141,
+      "tag": "0001_steady_moon_knight",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1785770838678,
+      "tag": "0002_minor_cobalt_man",
+      "breakpoints": true
+    }
+  ]
+}

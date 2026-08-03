@@ -1,0 +1,1 @@
+CREATE INDEX `idx_visitors_last_seen` ON `visitors` (`last_seen`);
