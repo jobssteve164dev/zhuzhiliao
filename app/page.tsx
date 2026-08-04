@@ -429,7 +429,7 @@ export default function Home() {
 
   const nudge = useCallback(
     (strength = 360) => {
-      speedRef.current = Math.min(980, speedRef.current + strength);
+      speedRef.current = Math.max(-980, speedRef.current - strength);
       ensureAudio();
     },
     [ensureAudio],
@@ -492,7 +492,7 @@ export default function Home() {
       lastFrameRef.current = time;
 
       if (pressedRef.current) {
-        speedRef.current = Math.min(980, speedRef.current + 920 * delta);
+        speedRef.current = Math.max(-980, speedRef.current - 920 * delta);
       } else {
         if (Math.abs(speedRef.current) < 110) {
           const pendulumAngle = (angleRef.current * Math.PI) / 180;
