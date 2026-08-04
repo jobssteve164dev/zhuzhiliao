@@ -368,23 +368,23 @@ export default function Home() {
       slipShaper.curve = slipCurve;
       slipShaper.oversample = "4x";
       slipBrightness.type = "lowpass";
-      slipBrightness.frequency.value = 9600;
+      slipBrightness.frequency.value = 6200;
       slipBrightness.Q.value = 0.62;
       membraneMode.type = "bandpass";
-      membraneMode.frequency.value = 3200;
-      membraneMode.Q.value = 1.2;
+      membraneMode.frequency.value = 900;
+      membraneMode.Q.value = 1.05;
       vowelF1.type = "bandpass";
-      vowelF1.frequency.value = 2200;
-      vowelF1.Q.value = 1.4;
+      vowelF1.frequency.value = 1350;
+      vowelF1.Q.value = 1.35;
       vowelF2.type = "bandpass";
-      vowelF2.frequency.value = 3900;
-      vowelF2.Q.value = 1.6;
+      vowelF2.frequency.value = 2100;
+      vowelF2.Q.value = 1.25;
       cavityMode.type = "bandpass";
-      cavityMode.frequency.value = 5500;
-      cavityMode.Q.value = 1.35;
+      cavityMode.frequency.value = 3100;
+      cavityMode.Q.value = 1.05;
       airMode.type = "bandpass";
-      airMode.frequency.value = 7200;
-      airMode.Q.value = 0.9;
+      airMode.frequency.value = 4200;
+      airMode.Q.value = 0.58;
       const noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
       const noiseData = noiseBuffer.getChannelData(0);
       let coloredNoise = 0;
@@ -392,33 +392,33 @@ export default function Home() {
       for (let index = 0; index < noiseData.length; index += 1) {
         noiseSeed = (Math.imul(noiseSeed, 1_664_525) + 1_013_904_223) >>> 0;
         const white = (noiseSeed / 0xffffffff) * 2 - 1;
-        coloredNoise = coloredNoise * 0.72 + white * 0.5;
+        coloredNoise = coloredNoise * 0.55 + white * 0.72;
         noiseData[index] = coloredNoise;
       }
       frictionNoise.buffer = noiseBuffer;
       frictionNoise.loop = true;
       frictionBand.type = "bandpass";
-      frictionBand.frequency.value = 5000;
-      frictionBand.Q.value = 0.55;
-      dryFrictionGain.gain.value = 0.003;
-      membraneGain.gain.value = 0.42;
-      vowelF1Gain.gain.value = 0.62;
-      vowelF2Gain.gain.value = 1;
-      cavityGain.gain.value = 0.68;
-      airModeGain.gain.value = 0.24;
+      frictionBand.frequency.value = 2600;
+      frictionBand.Q.value = 0.45;
+      dryFrictionGain.gain.value = 0.008;
+      membraneGain.gain.value = 0.58;
+      vowelF1Gain.gain.value = 1;
+      vowelF2Gain.gain.value = 0.82;
+      cavityGain.gain.value = 0.46;
+      airModeGain.gain.value = 0.06;
       frictionNoiseGain.gain.value = 0;
       gain.gain.value = 0;
       safetyHighpass.type = "highpass";
-      safetyHighpass.frequency.value = 1000;
-      safetyHighpass.Q.value = 0.62;
+      safetyHighpass.frequency.value = 480;
+      safetyHighpass.Q.value = 0.58;
       safetyLowpass.type = "lowpass";
-      safetyLowpass.frequency.value = 11000;
+      safetyLowpass.frequency.value = 6500;
       safetyLowpass.Q.value = 0.55;
-      compressor.threshold.value = -22;
-      compressor.knee.value = 18;
+      compressor.threshold.value = -14;
+      compressor.knee.value = 14;
       compressor.ratio.value = 4;
-      compressor.attack.value = 0.018;
-      compressor.release.value = 0.15;
+      compressor.attack.value = 0.006;
+      compressor.release.value = 0.13;
       const slipSource = slipOscillator.connect(slipShaper).connect(slipBrightness);
       slipSource.connect(dryFrictionGain).connect(gain);
       slipSource.connect(membraneMode).connect(membraneGain).connect(gain);
@@ -637,54 +637,54 @@ export default function Home() {
           0.91 + 0.09 * Math.cos(cordAngle * 2 + 0.35);
         const drive = Math.pow(audioActive, 1.32);
         const amount = soundOnRef.current
-          ? 0.128 * drive * membraneEnvelope * aerodynamicLoad
+          ? 1.25 * drive * (0.24 + 0.76 * membraneEnvelope) * aerodynamicLoad
           : 0;
         audio.gain.gain.setTargetAtTime(amount, audio.context.currentTime, 0.018);
         const tensionFlutter =
           3.5 * Math.sin(rhythm.phase * Math.PI * 2 + cordAngle * 0.4);
-        const slipRate = 92 + absoluteSpeed * 0.073 + tensionFlutter;
+        const slipRate = 68 + absoluteSpeed * 0.052 + tensionFlutter * 0.45;
         audio.slipOscillator.frequency.setTargetAtTime(
-          Math.min(166, Math.max(96, slipRate)),
+          Math.min(118, Math.max(72, slipRate)),
           audio.context.currentTime,
           0.035,
         );
         audio.slipBrightness.frequency.setTargetAtTime(
-          8_200 + 1_200 * audioActive + 500 * vowelOpen,
+          5_100 + 650 * audioActive + 320 * vowelOpen,
           audio.context.currentTime,
           0.055,
         );
         audio.membraneMode.frequency.setTargetAtTime(
-          2_900 + 520 * audioActive + 180 * Math.sin(cordAngle * 2),
+          760 + 190 * audioActive + 75 * Math.sin(cordAngle * 2),
           audio.context.currentTime,
           0.07,
         );
         audio.vowelF1.frequency.setTargetAtTime(
-          2_050 + 520 * vowelOpen + 180 * audioActive,
+          1_180 + 260 * vowelOpen + 140 * audioActive,
           audio.context.currentTime,
           0.032,
         );
         audio.vowelF2.frequency.setTargetAtTime(
-          3_550 + 760 * vowelOpen + 260 * audioActive,
+          1_820 + 390 * vowelOpen + 210 * audioActive,
           audio.context.currentTime,
           0.04,
         );
         audio.cavityMode.frequency.setTargetAtTime(
-          5_050 + 820 * vowelOpen + 420 * audioActive,
+          2_680 + 460 * vowelOpen + 260 * audioActive,
           audio.context.currentTime,
           0.065,
         );
         audio.airMode.frequency.setTargetAtTime(
-          6_800 + 900 * audioActive + 500 * vowelOpen,
+          3_650 + 520 * audioActive + 300 * vowelOpen,
           audio.context.currentTime,
           0.055,
         );
         audio.frictionBand.frequency.setTargetAtTime(
-          4_200 + 1_600 * audioActive + 420 * Math.sin(cordAngle * 2 + 1.1),
+          2_050 + 720 * audioActive + 240 * Math.sin(cordAngle * 2 + 1.1),
           audio.context.currentTime,
           0.08,
         );
         audio.frictionNoiseGain.gain.setTargetAtTime(
-          (0.004 + 0.064 * drive) * membraneEnvelope,
+          (0.018 + 0.15 * drive) * (0.35 + 0.65 * membraneEnvelope),
           audio.context.currentTime,
           0.055,
         );
