@@ -204,6 +204,11 @@ function unlockAudioContext(context: AudioContext) {
   }
 }
 
+function smoothStep(value: number) {
+  const clamped = Math.max(0, Math.min(1, value));
+  return clamped * clamped * (3 - 2 * clamped);
+}
+
 export default function Home() {
   const [toyStyle, setToyStyle] = useState<ToyStyle>("realistic");
   const [stats, setStats] = useState<Stats>({ online: 1, total: 1, wahs: 0, mine: 0 });
@@ -237,10 +242,10 @@ export default function Home() {
   const pendingWahsRef = useRef(0);
   const sessionWahsRef = useRef(0);
   const audioRhythmRef = useRef({
-    phase: 0.18,
+    phase: 0.08,
     rateScale: 1,
     accent: 1,
-    pitchDrift: 0,
+    grainDrift: 0,
     breathCountdown: 3,
   });
   const motionEnabledRef = useRef(false);
@@ -248,26 +253,24 @@ export default function Home() {
   const motionCleanupRef = useRef<(() => void) | null>(null);
   const audioRef = useRef<{
     context: AudioContext;
-    oscillator: OscillatorNode;
-    harmonic: OscillatorNode;
-    modulator: OscillatorNode;
-    noise: AudioBufferSourceNode;
-    shaper: WaveShaperNode;
-    filter: BiquadFilterNode;
-    formant: BiquadFilterNode;
-    upperFormant: BiquadFilterNode;
-    thirdFormant: BiquadFilterNode;
-    noiseFilter: BiquadFilterNode;
-    modDepth: GainNode;
-    bodyGain: GainNode;
-    formantDepth: GainNode;
-    upperFormantGain: GainNode;
-    thirdFormantGain: GainNode;
-    noiseGain: GainNode;
-    harmonicGain: GainNode;
+    slipOscillator: OscillatorNode;
+    frictionNoise: AudioBufferSourceNode;
+    slipShaper: WaveShaperNode;
+    slipBrightness: BiquadFilterNode;
+    membraneMode: BiquadFilterNode;
+    vowelF1: BiquadFilterNode;
+    vowelF2: BiquadFilterNode;
+    cavityMode: BiquadFilterNode;
+    frictionBand: BiquadFilterNode;
+    dryFrictionGain: GainNode;
+    membraneGain: GainNode;
+    vowelF1Gain: GainNode;
+    vowelF2Gain: GainNode;
+    cavityGain: GainNode;
+    frictionNoiseGain: GainNode;
     gain: GainNode;
-    floorFilter: BiquadFilterNode;
-    toneFilter: BiquadFilterNode;
+    safetyHighpass: BiquadFilterNode;
+    safetyLowpass: BiquadFilterNode;
     compressor: DynamicsCompressorNode;
   } | null>(null);
   const soundOnRef = useRef(true);
@@ -326,122 +329,119 @@ export default function Home() {
       if (!AudioContextClass) return;
 
       const context = new AudioContextClass();
-      const oscillator = context.createOscillator();
-      const harmonic = context.createOscillator();
-      const modulator = context.createOscillator();
-      const noise = context.createBufferSource();
-      const shaper = context.createWaveShaper();
-      const filter = context.createBiquadFilter();
-      const formant = context.createBiquadFilter();
-      const upperFormant = context.createBiquadFilter();
-      const thirdFormant = context.createBiquadFilter();
-      const noiseFilter = context.createBiquadFilter();
-      const modDepth = context.createGain();
-      const bodyGain = context.createGain();
-      const formantDepth = context.createGain();
-      const upperFormantGain = context.createGain();
-      const thirdFormantGain = context.createGain();
-      const noiseGain = context.createGain();
-      const harmonicGain = context.createGain();
+      const slipOscillator = context.createOscillator();
+      const frictionNoise = context.createBufferSource();
+      const slipShaper = context.createWaveShaper();
+      const slipBrightness = context.createBiquadFilter();
+      const membraneMode = context.createBiquadFilter();
+      const vowelF1 = context.createBiquadFilter();
+      const vowelF2 = context.createBiquadFilter();
+      const cavityMode = context.createBiquadFilter();
+      const frictionBand = context.createBiquadFilter();
+      const dryFrictionGain = context.createGain();
+      const membraneGain = context.createGain();
+      const vowelF1Gain = context.createGain();
+      const vowelF2Gain = context.createGain();
+      const cavityGain = context.createGain();
+      const frictionNoiseGain = context.createGain();
       const gain = context.createGain();
-      const floorFilter = context.createBiquadFilter();
-      const toneFilter = context.createBiquadFilter();
+      const safetyHighpass = context.createBiquadFilter();
+      const safetyLowpass = context.createBiquadFilter();
       const compressor = context.createDynamicsCompressor();
-      oscillator.type = "sawtooth";
-      oscillator.frequency.value = 92;
-      harmonic.type = "sine";
-      harmonic.frequency.value = 184;
-      modulator.type = "sine";
-      modulator.frequency.value = 72;
-      const shaperCurve = new Float32Array(1024);
-      for (let index = 0; index < shaperCurve.length; index += 1) {
-        const value = (index / (shaperCurve.length - 1)) * 2 - 1;
-        shaperCurve[index] = Math.tanh(value * 2.7);
+      slipOscillator.type = "sawtooth";
+      slipOscillator.frequency.value = 108;
+      const slipCurve = new Float32Array(2048);
+      for (let index = 0; index < slipCurve.length; index += 1) {
+        const value = (index / (slipCurve.length - 1)) * 2 - 1;
+        const stuck = Math.tanh((value + 0.38) * 7.5);
+        const released = Math.tanh((value - 0.52) * 2.2);
+        slipCurve[index] = (stuck - released - 0.72) * 0.72;
       }
-      shaper.curve = shaperCurve;
-      shaper.oversample = "2x";
-      filter.type = "peaking";
-      filter.frequency.value = 1100;
-      filter.Q.value = 0.9;
-      filter.gain.value = 8;
-      formant.type = "bandpass";
-      formant.frequency.value = 1420;
-      formant.Q.value = 2.4;
-      upperFormant.type = "bandpass";
-      upperFormant.frequency.value = 1900;
-      upperFormant.Q.value = 2.7;
-      thirdFormant.type = "bandpass";
-      thirdFormant.frequency.value = 3100;
-      thirdFormant.Q.value = 2.3;
+      slipShaper.curve = slipCurve;
+      slipShaper.oversample = "4x";
+      slipBrightness.type = "lowpass";
+      slipBrightness.frequency.value = 3200;
+      slipBrightness.Q.value = 0.62;
+      membraneMode.type = "bandpass";
+      membraneMode.frequency.value = 310;
+      membraneMode.Q.value = 1.7;
+      vowelF1.type = "bandpass";
+      vowelF1.frequency.value = 330;
+      vowelF1.Q.value = 3.2;
+      vowelF2.type = "bandpass";
+      vowelF2.frequency.value = 820;
+      vowelF2.Q.value = 3.8;
+      cavityMode.type = "bandpass";
+      cavityMode.frequency.value = 2350;
+      cavityMode.Q.value = 2.1;
       const noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
       const noiseData = noiseBuffer.getChannelData(0);
+      let brown = 0;
       for (let index = 0; index < noiseData.length; index += 1) {
-        noiseData[index] = Math.random() * 2 - 1;
+        brown = brown * 0.985 + (Math.random() * 2 - 1) * 0.15;
+        noiseData[index] = brown;
       }
-      noise.buffer = noiseBuffer;
-      noise.loop = true;
-      noiseFilter.type = "bandpass";
-      noiseFilter.frequency.value = 3600;
-      noiseFilter.Q.value = 0.4;
-      modDepth.gain.value = 0;
-      bodyGain.gain.value = 0.14;
-      formantDepth.gain.value = 0.28;
-      upperFormantGain.gain.value = 0.22;
-      thirdFormantGain.gain.value = 0.1;
-      noiseGain.gain.value = 0;
-      harmonicGain.gain.value = 0.045;
+      frictionNoise.buffer = noiseBuffer;
+      frictionNoise.loop = true;
+      frictionBand.type = "bandpass";
+      frictionBand.frequency.value = 1450;
+      frictionBand.Q.value = 0.58;
+      dryFrictionGain.gain.value = 0.004;
+      membraneGain.gain.value = 0.055;
+      vowelF1Gain.gain.value = 1.45;
+      vowelF2Gain.gain.value = 0.95;
+      cavityGain.gain.value = 0.18;
+      frictionNoiseGain.gain.value = 0;
       gain.gain.value = 0;
-      floorFilter.type = "highpass";
-      floorFilter.frequency.value = 720;
-      floorFilter.Q.value = 0.55;
-      toneFilter.type = "lowpass";
-      toneFilter.frequency.value = 6800;
-      toneFilter.Q.value = 0.55;
-      compressor.threshold.value = -20;
-      compressor.knee.value = 22;
-      compressor.ratio.value = 5;
-      compressor.attack.value = 0.008;
-      compressor.release.value = 0.24;
-      oscillator.connect(shaper).connect(filter);
-      harmonic.connect(harmonicGain).connect(filter);
-      noise.connect(noiseFilter).connect(noiseGain).connect(gain);
-      filter.connect(bodyGain).connect(gain);
-      filter.connect(formant).connect(formantDepth).connect(gain);
-      filter.connect(upperFormant).connect(upperFormantGain).connect(gain);
-      filter.connect(thirdFormant).connect(thirdFormantGain).connect(gain);
-      modulator.connect(modDepth).connect(gain.gain);
+      safetyHighpass.type = "highpass";
+      safetyHighpass.frequency.value = 230;
+      safetyHighpass.Q.value = 0.7;
+      safetyLowpass.type = "lowpass";
+      safetyLowpass.frequency.value = 5200;
+      safetyLowpass.Q.value = 0.58;
+      compressor.threshold.value = -22;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.012;
+      compressor.release.value = 0.19;
+      const slipSource = slipOscillator.connect(slipShaper).connect(slipBrightness);
+      slipSource.connect(dryFrictionGain).connect(gain);
+      slipSource.connect(membraneMode).connect(membraneGain).connect(gain);
+      slipSource.connect(vowelF1).connect(vowelF1Gain).connect(gain);
+      slipSource.connect(vowelF2).connect(vowelF2Gain).connect(gain);
+      slipSource.connect(cavityMode).connect(cavityGain).connect(gain);
+      frictionNoise
+        .connect(frictionBand)
+        .connect(frictionNoiseGain)
+        .connect(gain);
       gain
-        .connect(floorFilter)
-        .connect(toneFilter)
+        .connect(safetyHighpass)
+        .connect(safetyLowpass)
         .connect(compressor)
         .connect(context.destination);
-      oscillator.start();
-      harmonic.start();
-      modulator.start();
-      noise.start();
+      slipOscillator.start();
+      frictionNoise.start();
       created = true;
       audioRef.current = {
         context,
-        oscillator,
-        harmonic,
-        modulator,
-        noise,
-        shaper,
-        filter,
-        formant,
-        upperFormant,
-        thirdFormant,
-        noiseFilter,
-        modDepth,
-        bodyGain,
-        formantDepth,
-        upperFormantGain,
-        thirdFormantGain,
-        noiseGain,
-        harmonicGain,
+        slipOscillator,
+        frictionNoise,
+        slipShaper,
+        slipBrightness,
+        membraneMode,
+        vowelF1,
+        vowelF2,
+        cavityMode,
+        frictionBand,
+        dryFrictionGain,
+        membraneGain,
+        vowelF1Gain,
+        vowelF2Gain,
+        cavityGain,
+        frictionNoiseGain,
         gain,
-        floorFilter,
-        toneFilter,
+        safetyHighpass,
+        safetyLowpass,
         compressor,
       };
     }
@@ -592,92 +592,77 @@ export default function Home() {
       if (audio) {
         const audioActive = Math.min(1, absoluteSpeed / 720);
         const rhythm = audioRhythmRef.current;
-        const baseWahRate = 0.72 + audioActive * 1.73;
+        const baseWahRate = 0.62 + audioActive * 1.48;
         rhythm.phase += delta * baseWahRate * rhythm.rateScale;
         if (rhythm.phase >= 1) {
           rhythm.phase %= 1;
           rhythm.breathCountdown -= 1;
           const isBreath = rhythm.breathCountdown <= 0;
-          // Bounded microtiming plus an occasional soft gap creates moderate syncopation.
           rhythm.rateScale = isBreath
-            ? 0.82 + Math.random() * 0.04
-            : 1 + (Math.random() + Math.random() - 1) * 0.14;
+            ? 0.78 + Math.random() * 0.05
+            : 1 + (Math.random() + Math.random() - 1) * 0.11;
           rhythm.accent = isBreath
-            ? 1.055
-            : 1 + (Math.random() + Math.random() - 1) * 0.07;
+            ? 0.88
+            : 1 + (Math.random() + Math.random() - 1) * 0.08;
           if (isBreath) {
             rhythm.breathCountdown = 3 + Math.floor(Math.random() * 4);
           }
-          rhythm.pitchDrift =
-            (Math.random() + Math.random() - 1) * 8;
+          rhythm.grainDrift = (Math.random() + Math.random() - 1) * 5;
         }
-        const vowelArc = Math.sin(Math.PI * rhythm.phase);
-        const wahEnvelope =
-          (0.1 + 0.9 * Math.pow(Math.max(0, vowelArc), 1.35)) *
-          rhythm.accent;
+        const attack = smoothStep((rhythm.phase - 0.025) / 0.16);
+        const release = 1 - smoothStep((rhythm.phase - 0.69) / 0.27);
+        const vowelOpen = smoothStep((rhythm.phase - 0.035) / 0.27);
+        const membraneEnvelope = attack * release * rhythm.accent;
+        const aerodynamicLoad =
+          0.91 + 0.09 * Math.cos(cordAngle * 2 + 0.35);
+        const drive = Math.pow(audioActive, 1.32);
         const amount = soundOnRef.current
-          ? Math.min(0.14, absoluteSpeed / 7_000) * wahEnvelope
+          ? 0.128 * drive * membraneEnvelope * aerodynamicLoad
           : 0;
-        audio.gain.gain.setTargetAtTime(amount, audio.context.currentTime, 0.045);
-        const pitchBendCents =
-          42 * Math.sin(Math.PI * 2 * rhythm.phase + 0.9) + rhythm.pitchDrift;
-        const frictionPitch =
-          Math.min(150, 92 + absoluteSpeed * 0.055) *
-          Math.pow(2, pitchBendCents / 1_200);
-        audio.oscillator.frequency.setTargetAtTime(
-          frictionPitch,
+        audio.gain.gain.setTargetAtTime(amount, audio.context.currentTime, 0.028);
+        const tensionFlutter =
+          3.5 * Math.sin(rhythm.phase * Math.PI * 2 + cordAngle * 0.4);
+        const slipRate =
+          92 + absoluteSpeed * 0.073 + rhythm.grainDrift + tensionFlutter;
+        audio.slipOscillator.frequency.setTargetAtTime(
+          Math.min(166, Math.max(96, slipRate)),
           audio.context.currentTime,
-          0.06,
+          0.035,
         );
-        audio.harmonic.frequency.setTargetAtTime(
-          frictionPitch * 2,
-          audio.context.currentTime,
-          0.06,
-        );
-        audio.modulator.frequency.setTargetAtTime(
-          72 + audioActive * 30 + (rhythm.rateScale - 1) * 14,
-          audio.context.currentTime,
-          0.12,
-        );
-        const wahCenter =
-          880 +
-          240 * audioActive +
-          (300 + 260 * audioActive) * vowelArc +
-          rhythm.pitchDrift * 2;
-        audio.filter.frequency.setTargetAtTime(
-          Math.max(760, wahCenter),
-          audio.context.currentTime,
-          0.045,
-        );
-        audio.formant.frequency.setTargetAtTime(
-          1_180 + 180 * audioActive + 650 * vowelArc,
+        audio.slipBrightness.frequency.setTargetAtTime(
+          2_400 + 1_150 * audioActive + 280 * vowelOpen,
           audio.context.currentTime,
           0.055,
         );
-        audio.upperFormant.frequency.setTargetAtTime(
-          1_850 + 250 * audioActive + 900 * vowelArc,
-          audio.context.currentTime,
-          0.06,
-        );
-        audio.thirdFormant.frequency.setTargetAtTime(
-          3_000 + 350 * audioActive + 1_400 * vowelArc,
+        audio.membraneMode.frequency.setTargetAtTime(
+          275 + 85 * audioActive + 24 * Math.sin(cordAngle * 2),
           audio.context.currentTime,
           0.07,
         );
-        audio.noiseFilter.frequency.setTargetAtTime(
-          3_100 + 1_800 * vowelArc,
+        audio.vowelF1.frequency.setTargetAtTime(
+          315 + 455 * vowelOpen + 35 * audioActive,
+          audio.context.currentTime,
+          0.032,
+        );
+        audio.vowelF2.frequency.setTargetAtTime(
+          780 + 390 * vowelOpen + 70 * audioActive,
+          audio.context.currentTime,
+          0.04,
+        );
+        audio.cavityMode.frequency.setTargetAtTime(
+          2_260 + 260 * vowelOpen + 110 * audioActive,
+          audio.context.currentTime,
+          0.065,
+        );
+        audio.frictionBand.frequency.setTargetAtTime(
+          1_150 + 760 * audioActive + 160 * Math.sin(cordAngle * 2 + 1.1),
           audio.context.currentTime,
           0.08,
         );
-        audio.modDepth.gain.setTargetAtTime(
-          amount * (0.014 + audioActive * 0.014),
+        audio.frictionNoiseGain.gain.setTargetAtTime(
+          (0.003 + 0.026 * drive) * membraneEnvelope,
           audio.context.currentTime,
-          0.08,
-        );
-        audio.noiseGain.gain.setTargetAtTime(
-          (0.006 + 0.018 * audioActive) * wahEnvelope,
-          audio.context.currentTime,
-          0.1,
+          0.055,
         );
       }
 
@@ -703,10 +688,8 @@ export default function Home() {
       if (frameRef.current) cancelAnimationFrame(frameRef.current);
       const audio = audioRef.current;
       if (audio) {
-        audio.oscillator.stop();
-        audio.harmonic.stop();
-        audio.modulator.stop();
-        audio.noise.stop();
+        audio.slipOscillator.stop();
+        audio.frictionNoise.stop();
         void audio.context.close();
       }
     };
