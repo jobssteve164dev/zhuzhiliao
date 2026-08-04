@@ -259,12 +259,14 @@ export default function Home() {
     thirdFormant: BiquadFilterNode;
     noiseFilter: BiquadFilterNode;
     modDepth: GainNode;
+    bodyGain: GainNode;
     formantDepth: GainNode;
     upperFormantGain: GainNode;
     thirdFormantGain: GainNode;
     noiseGain: GainNode;
     harmonicGain: GainNode;
     gain: GainNode;
+    floorFilter: BiquadFilterNode;
     toneFilter: BiquadFilterNode;
     compressor: DynamicsCompressorNode;
   } | null>(null);
@@ -335,12 +337,14 @@ export default function Home() {
       const thirdFormant = context.createBiquadFilter();
       const noiseFilter = context.createBiquadFilter();
       const modDepth = context.createGain();
+      const bodyGain = context.createGain();
       const formantDepth = context.createGain();
       const upperFormantGain = context.createGain();
       const thirdFormantGain = context.createGain();
       const noiseGain = context.createGain();
       const harmonicGain = context.createGain();
       const gain = context.createGain();
+      const floorFilter = context.createBiquadFilter();
       const toneFilter = context.createBiquadFilter();
       const compressor = context.createDynamicsCompressor();
       oscillator.type = "sawtooth";
@@ -356,18 +360,19 @@ export default function Home() {
       }
       shaper.curve = shaperCurve;
       shaper.oversample = "2x";
-      filter.type = "bandpass";
+      filter.type = "peaking";
       filter.frequency.value = 1100;
-      filter.Q.value = 2.2;
+      filter.Q.value = 0.9;
+      filter.gain.value = 8;
       formant.type = "bandpass";
       formant.frequency.value = 1420;
-      formant.Q.value = 6.5;
+      formant.Q.value = 2.4;
       upperFormant.type = "bandpass";
-      upperFormant.frequency.value = 1780;
-      upperFormant.Q.value = 7.2;
+      upperFormant.frequency.value = 1900;
+      upperFormant.Q.value = 2.7;
       thirdFormant.type = "bandpass";
-      thirdFormant.frequency.value = 2180;
-      thirdFormant.Q.value = 5.5;
+      thirdFormant.frequency.value = 3100;
+      thirdFormant.Q.value = 2.3;
       const noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
       const noiseData = noiseBuffer.getChannelData(0);
       for (let index = 0; index < noiseData.length; index += 1) {
@@ -376,18 +381,22 @@ export default function Home() {
       noise.buffer = noiseBuffer;
       noise.loop = true;
       noiseFilter.type = "bandpass";
-      noiseFilter.frequency.value = 1900;
-      noiseFilter.Q.value = 0.75;
+      noiseFilter.frequency.value = 3600;
+      noiseFilter.Q.value = 0.4;
       modDepth.gain.value = 0;
-      formantDepth.gain.value = 0.78;
-      upperFormantGain.gain.value = 0.72;
-      thirdFormantGain.gain.value = 0.38;
+      bodyGain.gain.value = 0.14;
+      formantDepth.gain.value = 0.28;
+      upperFormantGain.gain.value = 0.22;
+      thirdFormantGain.gain.value = 0.1;
       noiseGain.gain.value = 0;
       harmonicGain.gain.value = 0.045;
       gain.gain.value = 0;
+      floorFilter.type = "highpass";
+      floorFilter.frequency.value = 720;
+      floorFilter.Q.value = 0.55;
       toneFilter.type = "lowpass";
-      toneFilter.frequency.value = 3800;
-      toneFilter.Q.value = 0.7;
+      toneFilter.frequency.value = 6800;
+      toneFilter.Q.value = 0.55;
       compressor.threshold.value = -20;
       compressor.knee.value = 22;
       compressor.ratio.value = 5;
@@ -395,12 +404,17 @@ export default function Home() {
       compressor.release.value = 0.24;
       oscillator.connect(shaper).connect(filter);
       harmonic.connect(harmonicGain).connect(filter);
-      noise.connect(noiseFilter).connect(noiseGain).connect(filter);
+      noise.connect(noiseFilter).connect(noiseGain).connect(gain);
+      filter.connect(bodyGain).connect(gain);
       filter.connect(formant).connect(formantDepth).connect(gain);
       filter.connect(upperFormant).connect(upperFormantGain).connect(gain);
       filter.connect(thirdFormant).connect(thirdFormantGain).connect(gain);
       modulator.connect(modDepth).connect(gain.gain);
-      gain.connect(toneFilter).connect(compressor).connect(context.destination);
+      gain
+        .connect(floorFilter)
+        .connect(toneFilter)
+        .connect(compressor)
+        .connect(context.destination);
       oscillator.start();
       harmonic.start();
       modulator.start();
@@ -419,12 +433,14 @@ export default function Home() {
         thirdFormant,
         noiseFilter,
         modDepth,
+        bodyGain,
         formantDepth,
         upperFormantGain,
         thirdFormantGain,
         noiseGain,
         harmonicGain,
         gain,
+        floorFilter,
         toneFilter,
         compressor,
       };
@@ -633,13 +649,33 @@ export default function Home() {
           audio.context.currentTime,
           0.045,
         );
+        audio.formant.frequency.setTargetAtTime(
+          1_180 + 180 * audioActive + 650 * vowelArc,
+          audio.context.currentTime,
+          0.055,
+        );
+        audio.upperFormant.frequency.setTargetAtTime(
+          1_850 + 250 * audioActive + 900 * vowelArc,
+          audio.context.currentTime,
+          0.06,
+        );
+        audio.thirdFormant.frequency.setTargetAtTime(
+          3_000 + 350 * audioActive + 1_400 * vowelArc,
+          audio.context.currentTime,
+          0.07,
+        );
+        audio.noiseFilter.frequency.setTargetAtTime(
+          3_100 + 1_800 * vowelArc,
+          audio.context.currentTime,
+          0.08,
+        );
         audio.modDepth.gain.setTargetAtTime(
           amount * (0.014 + audioActive * 0.014),
           audio.context.currentTime,
           0.08,
         );
         audio.noiseGain.gain.setTargetAtTime(
-          (0.012 + 0.045 * audioActive) * wahEnvelope,
+          (0.006 + 0.018 * audioActive) * wahEnvelope,
           audio.context.currentTime,
           0.1,
         );
