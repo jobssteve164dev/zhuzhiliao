@@ -57,6 +57,13 @@ test("builds the complete bamboo cicada experience", async () => {
   assert.match(legal, /admin@szlk\.site/);
   assert.match(legal, /用户行为规范/);
   assert.match(legal, /未成年人保护/);
+  assert.match(legal, /免责声明与第三方权益/);
+  assert.match(legal, /不以任何现实中的自然人、法人、非法人组织/);
+  assert.match(legal, /不表示相关第三方参与制作、授权、赞助、推荐或认可本站/);
+  assert.match(legal, /姓名权、名称权、肖像权、声音权益、名誉权/);
+  assert.match(legal, /本声明不用于排除或限制本站依法不得排除的责任/);
+  assert.match(legal, /在线竹知了第三方权益通知/);
+  assert.match(legal, /用户传播与二次使用/);
   assert.match(css, /\.footer-left/);
   assert.match(css, /\.legal-document/);
   assert.match(css, /\.szlk-entry/);
