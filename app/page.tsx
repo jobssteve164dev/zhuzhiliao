@@ -28,7 +28,7 @@ const styles: Array<{ id: ToyStyle; label: string; detail: string }> = [
 ];
 
 const defaultSoundProfile: SoundProfile = {
-  tone: 0,
+  tone: 50,
   body: 50,
   pace: 50,
   volume: 50,
@@ -46,7 +46,12 @@ const soundControls: Array<{
   { key: "volume", label: "响度", low: "轻柔", high: "响亮" },
 ];
 
-const soundProfileStorageKey = "zhuzhiliao-sound-profile-v1";
+const soundProfileStorageKey = "zhuzhiliao-sound-profile-v2";
+
+function mapToneToShift(tone: number) {
+  const position = (tone - 50) / 50;
+  return position <= 0 ? -1 + position * 0.5 : -1 + position * 2;
+}
 
 function loadSoundProfile(): SoundProfile {
   if (typeof window === "undefined") return defaultSoundProfile;
@@ -781,7 +786,7 @@ export default function Home() {
       const audio = audioRef.current;
       if (audio) {
         const profile = soundProfileRef.current;
-        const toneShift = (profile.tone - 50) / 50;
+        const toneShift = mapToneToShift(profile.tone);
         const bodyShift = (profile.body - 50) / 50;
         const toneScale = 1 + toneShift * 0.2;
         const paceScale = 0.72 + profile.pace * 0.0056;

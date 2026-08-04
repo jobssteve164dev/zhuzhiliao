@@ -170,9 +170,12 @@ test("ships speed-linked sound, motion controls, and durable stats", async () =>
   assert.match(page, /rhythm\.beat = \(rhythm\.beat \+ 1\) % wahGroove\.length/);
   assert.match(page, /wahGroove\[rhythm\.beat\]/);
   assert.match(page, /soundProfileStorageKey/);
+  assert.match(page, /zhuzhiliao-sound-profile-v2/);
   assert.match(page, /soundProfileRef/);
   assert.match(page, /const toneScale/);
-  assert.match(page, /tone: 0/);
+  assert.match(page, /tone: 50/);
+  assert.match(page, /const toneShift = mapToneToShift\(profile\.tone\)/);
+  assert.match(page, /position <= 0 \? -1 \+ position \* 0\.5 : -1 \+ position \* 2/);
   assert.match(page, /const paceScale/);
   assert.match(page, /const volumeScale/);
   assert.match(css, /right: max\(var\(--page-inline\), env\(safe-area-inset-right\)\)/);
