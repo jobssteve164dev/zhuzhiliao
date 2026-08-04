@@ -172,8 +172,10 @@ test("ships speed-linked sound, motion controls, and durable stats", async () =>
   assert.match(page, /soundProfileStorageKey/);
   assert.match(page, /soundProfileRef/);
   assert.match(page, /const toneScale/);
+  assert.match(page, /tone: 0/);
   assert.match(page, /const paceScale/);
   assert.match(page, /const volumeScale/);
+  assert.match(css, /right: max\(var\(--page-inline\), env\(safe-area-inset-right\)\)/);
   assert.match(page, /noiseSeed = \(Math\.imul\(noiseSeed, 1_664_525\)/);
   assert.doesNotMatch(page, /rhythm\.rateScale/);
   assert.doesNotMatch(page, /breathCountdown/);

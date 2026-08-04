@@ -28,7 +28,7 @@ const styles: Array<{ id: ToyStyle; label: string; detail: string }> = [
 ];
 
 const defaultSoundProfile: SoundProfile = {
-  tone: 50,
+  tone: 0,
   body: 50,
   pace: 50,
   volume: 50,
@@ -58,7 +58,12 @@ function loadSoundProfile(): SoundProfile {
       Object.keys(defaultSoundProfile).map((key) => {
         const profileKey = key as SoundProfileKey;
         const value = Number(parsed[profileKey]);
-        return [profileKey, Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 50];
+        return [
+          profileKey,
+          Number.isFinite(value)
+            ? Math.max(0, Math.min(100, value))
+            : defaultSoundProfile[profileKey],
+        ];
       }),
     ) as SoundProfile;
   } catch {

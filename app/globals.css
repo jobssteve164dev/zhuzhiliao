@@ -83,12 +83,14 @@ button:focus-visible {
 }
 
 .page {
+  --page-inline: clamp(18px, 4vw, 64px);
+
   position: relative;
   display: flex;
   min-height: 100dvh;
   flex-direction: column;
   overflow: hidden;
-  padding: max(20px, env(safe-area-inset-top)) clamp(18px, 4vw, 64px)
+  padding: max(20px, env(safe-area-inset-top)) var(--page-inline)
     max(16px, env(safe-area-inset-bottom));
   isolation: isolate;
   user-select: none;
@@ -811,7 +813,7 @@ h1 em {
 
 .controls {
   position: fixed;
-  right: max(16px, env(safe-area-inset-right));
+  right: max(var(--page-inline), env(safe-area-inset-right));
   bottom: max(72px, calc(env(safe-area-inset-bottom) + 60px));
   z-index: 40;
   display: flex;
@@ -1450,9 +1452,10 @@ footer {
 
 @media (max-width: 760px) {
   .page {
+    --page-inline: 16px;
+
     min-height: 100dvh;
     overflow-y: auto;
-    padding-inline: 16px;
   }
 
   .topbar {
@@ -1669,7 +1672,6 @@ footer {
 
 @media (max-height: 560px) {
   .controls {
-    right: max(12px, env(safe-area-inset-right));
     bottom: max(12px, env(safe-area-inset-bottom));
     flex-direction: row;
     gap: 4px;
