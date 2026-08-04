@@ -15,6 +15,8 @@ npm run dev
 npm test
 ```
 
+音效设计、参考音频分析和浏览器实测方法见[竹知了交互音效声学研究](docs/acoustic-research.md)。
+
 生产版本直接部署在项目所有者的 Cloudflare 账号中，D1 绑定名为 `DB`。发布前从受控的本地环境文件导出 `CF_ACCOUNT_ID` 和 `CF_API_TOKEN`，然后依次运行：
 
 ```bash
