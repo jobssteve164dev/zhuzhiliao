@@ -216,6 +216,8 @@ export default function Home() {
   const [shareBusy, setShareBusy] = useState(false);
 
   const orbitRef = useRef<HTMLDivElement>(null);
+  const toyStageRef = useRef<HTMLButtonElement>(null);
+  const pivotRef = useRef<HTMLSpanElement>(null);
   const cicadaRef = useRef<HTMLSpanElement>(null);
   const cordBaseRef = useRef<SVGPathElement>(null);
   const cordStripeRef = useRef<SVGPathElement>(null);
@@ -526,12 +528,11 @@ export default function Home() {
       const flutterAmount =
         absoluteSpeed > 70 && !reducedMotionRef.current ? 1.2 + wingSpread * 4.2 : 0;
       const flutterPhase = time * (0.024 + absoluteSpeed * 0.000014);
-      const mirroredWingAngle = -6 + wingSpread * 31 + gravitySwing * 8;
-      const leftWingAngle = mirroredWingAngle + Math.sin(flutterPhase) * flutterAmount;
-      const rightWingAngle =
-        -mirroredWingAngle + Math.sin(flutterPhase + 1.85) * flutterAmount * 0.82;
-      cicadaRef.current?.style.setProperty("--wing-left-angle", `${leftWingAngle}deg`);
-      cicadaRef.current?.style.setProperty("--wing-right-angle", `${rightWingAngle}deg`);
+      const wingAngle =
+        6 + wingSpread * 31 + Math.abs(gravitySwing) * 5 +
+        Math.sin(flutterPhase) * flutterAmount;
+      cicadaRef.current?.style.setProperty("--wing-left-angle", `${wingAngle}deg`);
+      cicadaRef.current?.style.setProperty("--wing-right-angle", `${wingAngle}deg`);
 
       if (absoluteSpeed > 90) {
         wahAccumulatorRef.current += (absoluteSpeed * delta) / 360;
@@ -774,6 +775,20 @@ export default function Home() {
     pressedRef.current = false;
   };
 
+  const aimStick = useCallback((clientX: number, clientY: number) => {
+    const stage = toyStageRef.current;
+    const pivot = pivotRef.current;
+    if (!stage || !pivot) return;
+
+    const bounds = stage.getBoundingClientRect();
+    const deltaX = clientX - (bounds.left + bounds.width / 2);
+    const deltaY = clientY - (bounds.top + bounds.height / 2);
+    if (Math.hypot(deltaX, deltaY) < 12) return;
+
+    const angle = (Math.atan2(deltaY, deltaX) * 180) / Math.PI + 90;
+    pivot.style.setProperty("--stick-angle", `${angle}deg`);
+  }, []);
+
   const cycleStyle = () => {
     setToyStyle((current) => {
       const index = styles.findIndex((style) => style.id === current);
@@ -840,7 +855,11 @@ export default function Home() {
         } catch {
           // Embedded browsers may expose pointer events without capture.
         }
+        aimStick(event.clientX, event.clientY);
         startSpin();
+      }}
+      onPointerMove={(event) => {
+        if (pressedRef.current) aimStick(event.clientX, event.clientY);
       }}
       onPointerUp={stopSpin}
       onPointerCancel={stopSpin}
@@ -897,6 +916,7 @@ export default function Home() {
         <div className="play-area">
           <button
             className="toy-stage"
+            ref={toyStageRef}
             type="button"
             aria-label="按住让竹知了旋转"
             onPointerDown={(event) => {
@@ -905,11 +925,11 @@ export default function Home() {
               } catch {
                 // Some embedded browsers expose pointer events without capture.
               }
+              aimStick(event.clientX, event.clientY);
               startSpin();
             }}
             onPointerUp={stopSpin}
             onPointerCancel={stopSpin}
-            onPointerLeave={stopSpin}
             onKeyDown={(event) => {
               if ((event.key === " " || event.key === "Enter") && !event.repeat) {
                 event.preventDefault();
@@ -923,7 +943,7 @@ export default function Home() {
             <span className="motion-ring motion-ring-one" aria-hidden="true" />
             <span className="motion-ring motion-ring-two" aria-hidden="true" />
             <span className="wah-layer" ref={wahLayerRef} aria-hidden="true" />
-            <span className="pivot" aria-hidden="true">
+            <span className="pivot" ref={pivotRef} aria-hidden="true">
               <span className="handle" />
               <span className="handle-cap" />
             </span>
