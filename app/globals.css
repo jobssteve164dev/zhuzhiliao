@@ -149,7 +149,7 @@ button:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  width: min(1180px, 100%);
+  width: 100%;
   margin: 0 auto;
 }
 
@@ -1014,7 +1014,7 @@ footer {
   z-index: 2;
   align-items: flex-end;
   justify-content: space-between;
-  width: min(1180px, 100%);
+  width: 100%;
   margin: 18px auto 0;
   color: rgba(60, 53, 38, 0.68);
   font-family: "ZhuZhi Serif", "FZKai-Z03", "KaiTi", serif;

@@ -24,3 +24,5 @@ npm run build
 npm run cf:migrate
 npm run cf:deploy
 ```
+
+推送到 GitHub `main` 分支后，GitHub Actions 会自动构建、执行 D1 迁移并发布到 Cloudflare。仓库需配置 `CLOUDFLARE_ACCOUNT_ID` Variable 与 `CLOUDFLARE_API_TOKEN` Secret。
