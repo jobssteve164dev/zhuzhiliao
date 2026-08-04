@@ -214,6 +214,7 @@ export default function Home() {
   const [status, setStatus] = useState("按住屏幕 · 转起来");
   const [shareCard, setShareCard] = useState<string | null>(null);
   const [shareBusy, setShareBusy] = useState(false);
+  const [critBurst, setCritBurst] = useState(0);
 
   const orbitRef = useRef<HTMLDivElement>(null);
   const toyStageRef = useRef<HTMLButtonElement>(null);
@@ -234,6 +235,7 @@ export default function Home() {
   const lastVibrateRef = useRef(0);
   const wahAccumulatorRef = useRef(0);
   const pendingWahsRef = useRef(0);
+  const sessionWahsRef = useRef(0);
   const motionEnabledRef = useRef(false);
   const motionStartingRef = useRef(false);
   const motionCleanupRef = useRef<(() => void) | null>(null);
@@ -540,6 +542,19 @@ export default function Home() {
         if (completedWahs > 0) {
           wahAccumulatorRef.current -= completedWahs;
           pendingWahsRef.current += completedWahs;
+          const previousSessionWahs = sessionWahsRef.current;
+          sessionWahsRef.current += completedWahs;
+          setStats((current) => ({
+            ...current,
+            wahs: current.wahs + completedWahs,
+            mine: current.mine + completedWahs,
+          }));
+          if (
+            absoluteSpeed > 520 &&
+            Math.floor(sessionWahsRef.current / 8) > Math.floor(previousSessionWahs / 8)
+          ) {
+            setCritBurst((current) => current + 1);
+          }
           for (let index = 0; index < Math.min(completedWahs, 2); index += 1) {
             emitWah(absoluteSpeed);
           }
@@ -645,7 +660,14 @@ export default function Home() {
         });
         if (!response.ok) throw new Error("stats sync failed");
         const next = (await response.json()) as Stats;
-        if (!stopped) setStats(next);
+        if (!stopped) {
+          const optimisticWahs = pendingWahsRef.current;
+          setStats({
+            ...next,
+            wahs: next.wahs + optimisticWahs,
+            mine: next.mine + optimisticWahs,
+          });
+        }
       } catch {
         pendingWahsRef.current += wahs;
         // The toy remains fully playable when the counter is temporarily offline.
@@ -690,22 +712,59 @@ export default function Home() {
     motionStartingRef.current = true;
     ensureAudio();
     try {
-      const MotionEvent = DeviceMotionEvent as typeof DeviceMotionEvent & {
+      const MotionEvent = window.DeviceMotionEvent as typeof DeviceMotionEvent & {
         requestPermission?: () => Promise<"granted" | "denied">;
       };
-      const permission = MotionEvent.requestPermission
-        ? await MotionEvent.requestPermission()
-        : "granted";
+      const OrientationEvent = window.DeviceOrientationEvent as typeof DeviceOrientationEvent & {
+        requestPermission?: () => Promise<"granted" | "denied">;
+      };
+      const requestPermission = async (
+        EventType:
+          | (typeof MotionEvent & { requestPermission?: () => Promise<"granted" | "denied"> })
+          | (typeof OrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> }),
+      ) => {
+        if (!EventType) return false;
+        if (!EventType.requestPermission) return true;
+        try {
+          return (await EventType.requestPermission()) === "granted";
+        } catch {
+          return false;
+        }
+      };
+      const [motionAllowed, orientationAllowed] = await Promise.all([
+        requestPermission(MotionEvent),
+        requestPermission(OrientationEvent),
+      ]);
 
-      if (permission !== "granted") {
+      if (!motionAllowed && !orientationAllowed) {
         setMotionState("denied");
         return;
       }
 
       let previous: { x: number; y: number; z: number } | null = null;
+      let previousOrientation: { alpha: number; beta: number; gamma: number } | null =
+        null;
       let smoothedForce = 0;
       let lastImpulse = 0;
       let lastHaptic = 0;
+      let lastMotionSample = 0;
+      let lastOrientationSample = 0;
+      const applyShakeForce = (force: number, now: number) => {
+        smoothedForce = smoothedForce * 0.62 + force * 0.38;
+        const isShaking = force > 1.35 || smoothedForce > 1.05;
+        if (!isShaking || now - lastImpulse <= 72) return;
+
+        const strength = Math.min(
+          440,
+          Math.max(110, 78 + force * 46 + smoothedForce * 26),
+        );
+        nudge(strength);
+        if (now - lastHaptic > 240) {
+          navigator.vibrate?.(8);
+          lastHaptic = now;
+        }
+        lastImpulse = now;
+      };
       const onMotion = (event: DeviceMotionEvent) => {
         const linearAcceleration = event.acceleration;
         const hasLinearAcceleration =
@@ -713,49 +772,100 @@ export default function Home() {
           [linearAcceleration.x, linearAcceleration.y, linearAcceleration.z].some(
             (value) => typeof value === "number",
           );
+        const gravityAcceleration = event.accelerationIncludingGravity;
+        const hasGravityAcceleration =
+          gravityAcceleration &&
+          [gravityAcceleration.x, gravityAcceleration.y, gravityAcceleration.z].some(
+            (value) => typeof value === "number",
+          );
+        const rotation = event.rotationRate;
+        const hasRotation =
+          rotation &&
+          [rotation.alpha, rotation.beta, rotation.gamma].some(
+            (value) => typeof value === "number",
+          );
+        if (!hasLinearAcceleration && !hasGravityAcceleration && !hasRotation) return;
         const acceleration = hasLinearAcceleration
           ? linearAcceleration
-          : event.accelerationIncludingGravity;
-        if (!acceleration) return;
+          : gravityAcceleration;
         const current = {
-          x: acceleration.x ?? 0,
-          y: acceleration.y ?? 0,
-          z: acceleration.z ?? 0,
+          x: acceleration?.x ?? 0,
+          y: acceleration?.y ?? 0,
+          z: acceleration?.z ?? 0,
         };
         const linearForce = hasLinearAcceleration
           ? Math.hypot(current.x, current.y, current.z)
           : 0;
         const changeForce = previous
+          && (hasLinearAcceleration || hasGravityAcceleration)
           ? Math.hypot(
               current.x - previous.x,
               current.y - previous.y,
               current.z - previous.z,
             )
           : 0;
-        previous = current;
-        const force = Math.max(linearForce, changeForce * 0.9);
-        smoothedForce = smoothedForce * 0.62 + force * 0.38;
-
+        if (hasLinearAcceleration || hasGravityAcceleration) previous = current;
+        const rotationForce = hasRotation
+          ? Math.hypot(
+              rotation.alpha ?? 0,
+              rotation.beta ?? 0,
+              rotation.gamma ?? 0,
+            ) / 65
+          : 0;
+        const force = Math.max(linearForce, changeForce * 0.9, rotationForce);
         const now = performance.now();
-        const isShaking = force > 1.35 || smoothedForce > 1.05;
-        if (isShaking && now - lastImpulse > 72) {
-          const strength = Math.min(
-            440,
-            Math.max(110, 78 + force * 46 + smoothedForce * 26),
-          );
-          nudge(strength);
-          if (now - lastHaptic > 240) {
-            navigator.vibrate?.(8);
-            lastHaptic = now;
-          }
-          lastImpulse = now;
+        lastMotionSample = now;
+        applyShakeForce(force, now);
+      };
+      const shortestAngleDelta = (current: number, prior: number) =>
+        Math.abs(((current - prior + 540) % 360) - 180);
+      const onOrientation = (event: DeviceOrientationEvent) => {
+        const values = [event.alpha, event.beta, event.gamma];
+        if (!values.some((value) => typeof value === "number")) return;
+        const now = performance.now();
+        const current = {
+          alpha: event.alpha ?? 0,
+          beta: event.beta ?? 0,
+          gamma: event.gamma ?? 0,
+        };
+        if (now - lastMotionSample < 480) {
+          previousOrientation = current;
+          lastOrientationSample = now;
+          return;
         }
+        if (previousOrientation) {
+          const elapsed = Math.max(16, now - lastOrientationSample);
+          const delta = Math.hypot(
+            shortestAngleDelta(current.alpha, previousOrientation.alpha) * 0.18,
+            shortestAngleDelta(current.beta, previousOrientation.beta),
+            shortestAngleDelta(current.gamma, previousOrientation.gamma),
+          );
+          applyShakeForce(delta * (16 / elapsed) * 0.25, now);
+        }
+        previousOrientation = current;
+        lastOrientationSample = now;
       };
 
       motionCleanupRef.current?.();
-      window.addEventListener("devicemotion", onMotion, { passive: true });
-      motionCleanupRef.current = () =>
+      if (motionAllowed) {
+        window.addEventListener("devicemotion", onMotion, { passive: true });
+      }
+      if (orientationAllowed) {
+        window.addEventListener("deviceorientation", onOrientation, { passive: true });
+        window.addEventListener(
+          "deviceorientationabsolute",
+          onOrientation as EventListener,
+          { passive: true },
+        );
+      }
+      motionCleanupRef.current = () => {
         window.removeEventListener("devicemotion", onMotion);
+        window.removeEventListener("deviceorientation", onOrientation);
+        window.removeEventListener(
+          "deviceorientationabsolute",
+          onOrientation as EventListener,
+        );
+      };
       motionEnabledRef.current = true;
       setMotionState("ready");
       setStatus("摇一摇 · 已开启");
@@ -887,7 +997,18 @@ export default function Home() {
               <span>
                 <strong>{(stats.wahs ?? 0).toLocaleString("zh-CN")}</strong> 声哇
               </span>
-              <small>我的 {(stats.mine ?? 0).toLocaleString("zh-CN")} 哇</small>
+              <small className="mine-wahs">
+                我的
+                <b className="mine-value" key={stats.mine}>
+                  {(stats.mine ?? 0).toLocaleString("zh-CN")}
+                </b>
+                哇
+                {critBurst > 0 ? (
+                  <i className="mine-critical" key={critBurst} aria-hidden="true">
+                    暴击
+                  </i>
+                ) : null}
+              </small>
             </span>
           </div>
           <a

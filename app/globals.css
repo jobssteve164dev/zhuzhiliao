@@ -2,7 +2,7 @@
 
 @font-face {
   font-family: "ZhuZhi Sans";
-  src: url("/fonts/noto-sans-sc-400.ttf?v=7") format("truetype");
+  src: url("/fonts/noto-sans-sc-400.ttf?v=8") format("truetype");
   font-display: swap;
   font-style: normal;
   font-weight: 400;
@@ -10,7 +10,7 @@
 
 @font-face {
   font-family: "ZhuZhi Sans";
-  src: url("/fonts/noto-sans-sc-700.ttf?v=7") format("truetype");
+  src: url("/fonts/noto-sans-sc-700.ttf?v=8") format("truetype");
   font-display: swap;
   font-style: normal;
   font-weight: 700;
@@ -18,7 +18,7 @@
 
 @font-face {
   font-family: "ZhuZhi Sans";
-  src: url("/fonts/noto-sans-sc-900.ttf?v=7") format("truetype");
+  src: url("/fonts/noto-sans-sc-900.ttf?v=8") format("truetype");
   font-display: swap;
   font-style: normal;
   font-weight: 900;
@@ -26,7 +26,7 @@
 
 @font-face {
   font-family: "ZhuZhi Serif";
-  src: url("/fonts/noto-serif-sc-700.ttf?v=7") format("truetype");
+  src: url("/fonts/noto-serif-sc-700.ttf?v=8") format("truetype");
   font-display: swap;
   font-style: normal;
   font-weight: 700;
@@ -34,7 +34,7 @@
 
 @font-face {
   font-family: "ZhuZhi Serif";
-  src: url("/fonts/noto-serif-sc-900.ttf?v=7") format("truetype");
+  src: url("/fonts/noto-serif-sc-900.ttf?v=8") format("truetype");
   font-display: swap;
   font-style: normal;
   font-weight: 900;
@@ -230,6 +230,63 @@ button:focus-visible {
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.02em;
+}
+
+.mine-wahs {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.mine-value {
+  display: inline-block;
+  color: #9f2d22;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  animation: mine-tick 240ms cubic-bezier(0.2, 0.82, 0.26, 1);
+}
+
+.mine-critical {
+  position: absolute;
+  top: -34px;
+  right: -3px;
+  color: #c52d20;
+  font-family: "ZhuZhi Serif", "FZKai-Z03", "KaiTi", serif;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  text-shadow:
+    0 1px #fff4d2,
+    0 4px 9px rgba(121, 29, 18, 0.28);
+  animation: mine-critical 680ms cubic-bezier(0.16, 0.86, 0.3, 1) forwards;
+  pointer-events: none;
+}
+
+@keyframes mine-tick {
+  45% {
+    color: #d33a27;
+    transform: translateY(-1px) scale(1.22);
+  }
+}
+
+@keyframes mine-critical {
+  0% {
+    opacity: 0;
+    transform: translateY(5px) scale(0.45) rotate(-8deg);
+  }
+
+  32% {
+    opacity: 1;
+    transform: translateY(0) scale(1.18) rotate(3deg);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-13px) scale(0.78) rotate(8deg);
+  }
 }
 
 .live-dot {
@@ -1405,5 +1462,10 @@ footer {
 
   .cord {
     transition: none;
+  }
+
+  .mine-value,
+  .mine-critical {
+    animation: none;
   }
 }
