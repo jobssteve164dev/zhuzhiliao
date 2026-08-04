@@ -368,23 +368,23 @@ export default function Home() {
       slipShaper.curve = slipCurve;
       slipShaper.oversample = "4x";
       slipBrightness.type = "lowpass";
-      slipBrightness.frequency.value = 4800;
+      slipBrightness.frequency.value = 9600;
       slipBrightness.Q.value = 0.62;
       membraneMode.type = "bandpass";
-      membraneMode.frequency.value = 310;
-      membraneMode.Q.value = 1.7;
+      membraneMode.frequency.value = 3200;
+      membraneMode.Q.value = 1.2;
       vowelF1.type = "bandpass";
-      vowelF1.frequency.value = 330;
-      vowelF1.Q.value = 3.2;
+      vowelF1.frequency.value = 2200;
+      vowelF1.Q.value = 1.4;
       vowelF2.type = "bandpass";
-      vowelF2.frequency.value = 820;
-      vowelF2.Q.value = 3.8;
+      vowelF2.frequency.value = 3900;
+      vowelF2.Q.value = 1.6;
       cavityMode.type = "bandpass";
-      cavityMode.frequency.value = 2350;
-      cavityMode.Q.value = 1.8;
+      cavityMode.frequency.value = 5500;
+      cavityMode.Q.value = 1.35;
       airMode.type = "bandpass";
-      airMode.frequency.value = 3600;
-      airMode.Q.value = 1.05;
+      airMode.frequency.value = 7200;
+      airMode.Q.value = 0.9;
       const noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
       const noiseData = noiseBuffer.getChannelData(0);
       let coloredNoise = 0;
@@ -392,27 +392,27 @@ export default function Home() {
       for (let index = 0; index < noiseData.length; index += 1) {
         noiseSeed = (Math.imul(noiseSeed, 1_664_525) + 1_013_904_223) >>> 0;
         const white = (noiseSeed / 0xffffffff) * 2 - 1;
-        coloredNoise = coloredNoise * 0.94 + white * 0.26;
+        coloredNoise = coloredNoise * 0.72 + white * 0.5;
         noiseData[index] = coloredNoise;
       }
       frictionNoise.buffer = noiseBuffer;
       frictionNoise.loop = true;
       frictionBand.type = "bandpass";
-      frictionBand.frequency.value = 2200;
-      frictionBand.Q.value = 0.5;
-      dryFrictionGain.gain.value = 0.004;
-      membraneGain.gain.value = 0.036;
-      vowelF1Gain.gain.value = 1.32;
-      vowelF2Gain.gain.value = 1.1;
-      cavityGain.gain.value = 0.32;
-      airModeGain.gain.value = 0.18;
+      frictionBand.frequency.value = 5000;
+      frictionBand.Q.value = 0.55;
+      dryFrictionGain.gain.value = 0.003;
+      membraneGain.gain.value = 0.42;
+      vowelF1Gain.gain.value = 0.62;
+      vowelF2Gain.gain.value = 1;
+      cavityGain.gain.value = 0.68;
+      airModeGain.gain.value = 0.24;
       frictionNoiseGain.gain.value = 0;
       gain.gain.value = 0;
       safetyHighpass.type = "highpass";
-      safetyHighpass.frequency.value = 230;
-      safetyHighpass.Q.value = 0.7;
+      safetyHighpass.frequency.value = 1000;
+      safetyHighpass.Q.value = 0.62;
       safetyLowpass.type = "lowpass";
-      safetyLowpass.frequency.value = 7200;
+      safetyLowpass.frequency.value = 11000;
       safetyLowpass.Q.value = 0.55;
       compressor.threshold.value = -22;
       compressor.knee.value = 18;
@@ -549,6 +549,17 @@ export default function Home() {
 
       const absoluteSpeed = Math.abs(speedRef.current);
       angleRef.current = (angleRef.current + speedRef.current * delta) % 360;
+      if (toyStageRef.current) {
+        const spinIntensity = Math.max(0, Math.min(1, (absoluteSpeed - 120) / 620));
+        toyStageRef.current.style.setProperty(
+          "--spin-intensity",
+          spinIntensity.toFixed(3),
+        );
+        toyStageRef.current.style.setProperty(
+          "--spin-angle",
+          `${angleRef.current * 1.35}deg`,
+        );
+      }
       if (orbitRef.current) {
         orbitRef.current.style.transform = `rotate(${angleRef.current}deg)`;
       }
@@ -638,42 +649,42 @@ export default function Home() {
           0.035,
         );
         audio.slipBrightness.frequency.setTargetAtTime(
-          3_800 + 1_800 * audioActive + 500 * vowelOpen,
+          8_200 + 1_200 * audioActive + 500 * vowelOpen,
           audio.context.currentTime,
           0.055,
         );
         audio.membraneMode.frequency.setTargetAtTime(
-          275 + 85 * audioActive + 24 * Math.sin(cordAngle * 2),
+          2_900 + 520 * audioActive + 180 * Math.sin(cordAngle * 2),
           audio.context.currentTime,
           0.07,
         );
         audio.vowelF1.frequency.setTargetAtTime(
-          315 + 455 * vowelOpen + 35 * audioActive,
+          2_050 + 520 * vowelOpen + 180 * audioActive,
           audio.context.currentTime,
           0.032,
         );
         audio.vowelF2.frequency.setTargetAtTime(
-          780 + 390 * vowelOpen + 70 * audioActive,
+          3_550 + 760 * vowelOpen + 260 * audioActive,
           audio.context.currentTime,
           0.04,
         );
         audio.cavityMode.frequency.setTargetAtTime(
-          2_260 + 260 * vowelOpen + 110 * audioActive,
+          5_050 + 820 * vowelOpen + 420 * audioActive,
           audio.context.currentTime,
           0.065,
         );
         audio.airMode.frequency.setTargetAtTime(
-          3_400 + 1_200 * audioActive + 450 * vowelOpen,
+          6_800 + 900 * audioActive + 500 * vowelOpen,
           audio.context.currentTime,
           0.055,
         );
         audio.frictionBand.frequency.setTargetAtTime(
-          1_700 + 1_200 * audioActive + 350 * Math.sin(cordAngle * 2 + 1.1),
+          4_200 + 1_600 * audioActive + 420 * Math.sin(cordAngle * 2 + 1.1),
           audio.context.currentTime,
           0.08,
         );
         audio.frictionNoiseGain.gain.setTargetAtTime(
-          (0.005 + 0.055 * drive) * membraneEnvelope,
+          (0.004 + 0.064 * drive) * membraneEnvelope,
           audio.context.currentTime,
           0.055,
         );
@@ -942,6 +953,15 @@ export default function Home() {
     }
   }, [ensureAudio, nudge]);
 
+  const disableMotion = useCallback(() => {
+    motionCleanupRef.current?.();
+    motionCleanupRef.current = null;
+    motionEnabledRef.current = false;
+    motionStartingRef.current = false;
+    setMotionState("idle");
+    setStatus("摇一摇 · 已关闭");
+  }, []);
+
   const startSpin = () => {
     pressedRef.current = true;
     nudge(72);
@@ -1129,6 +1149,13 @@ export default function Home() {
           >
             <span className="motion-ring motion-ring-one" aria-hidden="true" />
             <span className="motion-ring motion-ring-two" aria-hidden="true" />
+            <span className="wind-layer" aria-hidden="true">
+              <i className="wind-band wind-band-one" />
+              <i className="wind-band wind-band-two" />
+              <i className="wind-slice wind-slice-one" />
+              <i className="wind-slice wind-slice-two" />
+              <i className="wind-slice wind-slice-three" />
+            </span>
             <span className="wah-layer" ref={wahLayerRef} aria-hidden="true" />
             <span className="pivot" ref={pivotRef} aria-hidden="true">
               <span className="handle" />
@@ -1183,17 +1210,19 @@ export default function Home() {
         <button
           type="button"
           className={`icon-action motion-action motion-${motionState}`}
-          onClick={() => void enableMotion()}
-          disabled={motionState === "ready"}
+          onClick={() => {
+            if (motionState === "ready") disableMotion();
+            else void enableMotion();
+          }}
           aria-pressed={motionState === "ready"}
           aria-label={
             motionState === "ready"
-              ? "摇一摇已开启并保持开启"
+              ? "关闭摇一摇"
               : motionState === "denied"
                 ? "重新申请摇一摇权限"
                 : "开启摇一摇"
           }
-          title={motionState === "ready" ? "摇一摇已开启并保持开启" : "开启摇一摇"}
+          title={motionState === "ready" ? "摇一摇已开启，点击关闭" : "开启摇一摇"}
         >
           <MotionIcon />
         </button>
