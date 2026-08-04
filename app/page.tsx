@@ -344,30 +344,30 @@ export default function Home() {
       const toneFilter = context.createBiquadFilter();
       const compressor = context.createDynamicsCompressor();
       oscillator.type = "sawtooth";
-      oscillator.frequency.value = 98;
+      oscillator.frequency.value = 92;
       harmonic.type = "sine";
-      harmonic.frequency.value = 196;
+      harmonic.frequency.value = 184;
       modulator.type = "sine";
-      modulator.frequency.value = 8.5;
+      modulator.frequency.value = 72;
       const shaperCurve = new Float32Array(1024);
       for (let index = 0; index < shaperCurve.length; index += 1) {
         const value = (index / (shaperCurve.length - 1)) * 2 - 1;
-        shaperCurve[index] = Math.tanh(value * 2.2);
+        shaperCurve[index] = Math.tanh(value * 2.7);
       }
       shaper.curve = shaperCurve;
       shaper.oversample = "2x";
       filter.type = "bandpass";
-      filter.frequency.value = 760;
-      filter.Q.value = 1.8;
+      filter.frequency.value = 1100;
+      filter.Q.value = 2.2;
       formant.type = "bandpass";
-      formant.frequency.value = 920;
-      formant.Q.value = 4.8;
+      formant.frequency.value = 1420;
+      formant.Q.value = 6.5;
       upperFormant.type = "bandpass";
-      upperFormant.frequency.value = 1450;
-      upperFormant.Q.value = 4;
+      upperFormant.frequency.value = 1780;
+      upperFormant.Q.value = 7.2;
       thirdFormant.type = "bandpass";
-      thirdFormant.frequency.value = 2350;
-      thirdFormant.Q.value = 3.2;
+      thirdFormant.frequency.value = 2180;
+      thirdFormant.Q.value = 5.5;
       const noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
       const noiseData = noiseBuffer.getChannelData(0);
       for (let index = 0; index < noiseData.length; index += 1) {
@@ -376,18 +376,18 @@ export default function Home() {
       noise.buffer = noiseBuffer;
       noise.loop = true;
       noiseFilter.type = "bandpass";
-      noiseFilter.frequency.value = 1350;
-      noiseFilter.Q.value = 0.5;
+      noiseFilter.frequency.value = 1900;
+      noiseFilter.Q.value = 0.75;
       modDepth.gain.value = 0;
-      formantDepth.gain.value = 0.92;
-      upperFormantGain.gain.value = 0.2;
-      thirdFormantGain.gain.value = 0.03;
+      formantDepth.gain.value = 0.78;
+      upperFormantGain.gain.value = 0.72;
+      thirdFormantGain.gain.value = 0.38;
       noiseGain.gain.value = 0;
-      harmonicGain.gain.value = 0.055;
+      harmonicGain.gain.value = 0.045;
       gain.gain.value = 0;
-      toneFilter.type = "highshelf";
-      toneFilter.frequency.value = 1500;
-      toneFilter.gain.value = -11;
+      toneFilter.type = "lowpass";
+      toneFilter.frequency.value = 3800;
+      toneFilter.Q.value = 0.7;
       compressor.threshold.value = -20;
       compressor.knee.value = 22;
       compressor.ratio.value = 5;
@@ -593,52 +593,55 @@ export default function Home() {
             rhythm.breathCountdown = 3 + Math.floor(Math.random() * 4);
           }
           rhythm.pitchDrift =
-            (Math.random() + Math.random() - 1) * 0.025;
+            (Math.random() + Math.random() - 1) * 8;
         }
         const vowelArc = Math.sin(Math.PI * rhythm.phase);
         const wahEnvelope =
-          (0.28 + 0.72 * Math.pow(Math.max(0, vowelArc), 1.55)) *
+          (0.1 + 0.9 * Math.pow(Math.max(0, vowelArc), 1.35)) *
           rhythm.accent;
         const amount = soundOnRef.current
-          ? Math.min(0.135, absoluteSpeed / 7_200) * wahEnvelope
+          ? Math.min(0.14, absoluteSpeed / 7_000) * wahEnvelope
           : 0;
-        audio.gain.gain.setTargetAtTime(amount, audio.context.currentTime, 0.055);
+        audio.gain.gain.setTargetAtTime(amount, audio.context.currentTime, 0.045);
+        const pitchBendCents =
+          42 * Math.sin(Math.PI * 2 * rhythm.phase + 0.9) + rhythm.pitchDrift;
         const frictionPitch =
-          Math.min(162, 98 + absoluteSpeed * 0.065) * (1 + rhythm.pitchDrift);
+          Math.min(150, 92 + absoluteSpeed * 0.055) *
+          Math.pow(2, pitchBendCents / 1_200);
         audio.oscillator.frequency.setTargetAtTime(
           frictionPitch,
           audio.context.currentTime,
-          0.085,
+          0.06,
         );
         audio.harmonic.frequency.setTargetAtTime(
           frictionPitch * 2,
           audio.context.currentTime,
-          0.085,
+          0.06,
         );
         audio.modulator.frequency.setTargetAtTime(
-          8.2 + audioActive * 2.5 + (rhythm.rateScale - 1) * 3,
-          audio.context.currentTime,
-          0.18,
-        );
-        const wahCenter =
-          520 +
-          220 * audioActive +
-          (250 + 120 * audioActive) * vowelArc +
-          rhythm.pitchDrift * 1_600;
-        audio.filter.frequency.setTargetAtTime(
-          Math.max(430, wahCenter),
-          audio.context.currentTime,
-          0.07,
-        );
-        audio.modDepth.gain.setTargetAtTime(
-          amount * (0.055 + audioActive * 0.025),
-          audio.context.currentTime,
-          0.09,
-        );
-        audio.noiseGain.gain.setTargetAtTime(
-          (0.01 + 0.032 * audioActive) * wahEnvelope,
+          72 + audioActive * 30 + (rhythm.rateScale - 1) * 14,
           audio.context.currentTime,
           0.12,
+        );
+        const wahCenter =
+          880 +
+          240 * audioActive +
+          (300 + 260 * audioActive) * vowelArc +
+          rhythm.pitchDrift * 2;
+        audio.filter.frequency.setTargetAtTime(
+          Math.max(760, wahCenter),
+          audio.context.currentTime,
+          0.045,
+        );
+        audio.modDepth.gain.setTargetAtTime(
+          amount * (0.014 + audioActive * 0.014),
+          audio.context.currentTime,
+          0.08,
+        );
+        audio.noiseGain.gain.setTargetAtTime(
+          (0.012 + 0.045 * audioActive) * wahEnvelope,
+          audio.context.currentTime,
+          0.1,
         );
       }
 
