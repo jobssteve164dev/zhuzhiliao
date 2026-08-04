@@ -5,6 +5,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 type ToyStyle = "realistic" | "traditional" | "paper";
 
+type SoundProfile = {
+  tone: number;
+  body: number;
+  pace: number;
+  volume: number;
+};
+
+type SoundProfileKey = keyof SoundProfile;
+
 type Stats = {
   online: number;
   total: number;
@@ -17,6 +26,90 @@ const styles: Array<{ id: ToyStyle; label: string; detail: string }> = [
   { id: "traditional", label: "传统", detail: "朱漆" },
   { id: "paper", label: "纸艺", detail: "剪纸" },
 ];
+
+const defaultSoundProfile: SoundProfile = {
+  tone: 50,
+  body: 50,
+  pace: 50,
+  volume: 50,
+};
+
+const soundControls: Array<{
+  key: SoundProfileKey;
+  label: string;
+  low: string;
+  high: string;
+}> = [
+  { key: "tone", label: "音色", low: "低沉", high: "清亮" },
+  { key: "body", label: "厚度", low: "轻盈", high: "浑厚" },
+  { key: "pace", label: "节奏", low: "舒缓", high: "热烈" },
+  { key: "volume", label: "响度", low: "轻柔", high: "响亮" },
+];
+
+const soundProfileStorageKey = "zhuzhiliao-sound-profile-v1";
+
+function loadSoundProfile(): SoundProfile {
+  if (typeof window === "undefined") return defaultSoundProfile;
+  try {
+    const stored = window.localStorage.getItem(soundProfileStorageKey);
+    if (!stored) return defaultSoundProfile;
+    const parsed = JSON.parse(stored) as Partial<SoundProfile>;
+    return Object.fromEntries(
+      Object.keys(defaultSoundProfile).map((key) => {
+        const profileKey = key as SoundProfileKey;
+        const value = Number(parsed[profileKey]);
+        return [profileKey, Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 50];
+      }),
+    ) as SoundProfile;
+  } catch {
+    return defaultSoundProfile;
+  }
+}
+
+function describeSoundValue(key: SoundProfileKey, value: number) {
+  const descriptions: Record<SoundProfileKey, [string, string, string]> = {
+    tone: ["低沉", "温润", "清亮"],
+    body: ["轻盈", "自然", "浑厚"],
+    pace: ["舒缓", "鲜活", "热烈"],
+    volume: ["轻柔", "适中", "响亮"],
+  };
+  return descriptions[key][value < 34 ? 0 : value < 67 ? 1 : 2];
+}
+
+function SoundControl({
+  control,
+  value,
+  onChange,
+}: {
+  control: (typeof soundControls)[number];
+  value: number;
+  onChange: (key: SoundProfileKey, value: number) => void;
+}) {
+  const valueText = describeSoundValue(control.key, value);
+  const inputId = `sound-${control.key}`;
+  return (
+    <div className="sound-control">
+      <label htmlFor={inputId}>
+        <span>{control.label}</span>
+        <output htmlFor={inputId}>{valueText}</output>
+      </label>
+      <input
+        id={inputId}
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        value={value}
+        aria-valuetext={valueText}
+        onChange={(event) => onChange(control.key, Number(event.currentTarget.value))}
+      />
+      <span className="sound-control-scale" aria-hidden="true">
+        <span>{control.low}</span>
+        <span>{control.high}</span>
+      </span>
+    </div>
+  );
+}
 
 function ThemeIcon() {
   return (
@@ -41,6 +134,16 @@ function SoundIcon({ enabled }: { enabled: boolean }) {
       ) : (
         <path d="m15.5 9 5 6m0-6-5 6" />
       )}
+    </svg>
+  );
+}
+
+function TuneIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 7h10M18 7h2M4 17h2M10 17h10M8 14v6M16 4v6" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="8" cy="17" r="2" />
     </svg>
   );
 }
@@ -223,6 +326,8 @@ export default function Home() {
     "idle",
   );
   const [soundOn, setSoundOn] = useState(true);
+  const [soundPanelOpen, setSoundPanelOpen] = useState(false);
+  const [soundProfile, setSoundProfile] = useState<SoundProfile>(loadSoundProfile);
   const [status, setStatus] = useState("按住屏幕 · 转起来");
   const [shareCard, setShareCard] = useState<string | null>(null);
   const [shareBusy, setShareBusy] = useState(false);
@@ -248,6 +353,8 @@ export default function Home() {
   const wahAccumulatorRef = useRef(0);
   const pendingWahsRef = useRef(0);
   const sessionWahsRef = useRef(0);
+  const soundProfileRef = useRef<SoundProfile>(soundProfile);
+  const soundPanelCloseRef = useRef<HTMLButtonElement>(null);
   const audioRhythmRef = useRef({
     phase: 0.08,
     beat: 0,
@@ -323,6 +430,47 @@ export default function Home() {
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [shareCard]);
+
+  useEffect(() => {
+    if (!soundPanelOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSoundPanelOpen(false);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    soundPanelCloseRef.current?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
+  }, [soundPanelOpen]);
+
+  const updateSoundProfile = useCallback((key: SoundProfileKey, value: number) => {
+    setSoundProfile((current) => {
+      const next = { ...current, [key]: value };
+      soundProfileRef.current = next;
+      try {
+        window.localStorage.setItem(soundProfileStorageKey, JSON.stringify(next));
+      } catch {
+        // Private browsing can deny storage while sound customization still works.
+      }
+      return next;
+    });
+  }, []);
+
+  const resetSoundProfile = useCallback(() => {
+    const next = { ...defaultSoundProfile };
+    soundProfileRef.current = next;
+    setSoundProfile(next);
+    try {
+      window.localStorage.removeItem(soundProfileStorageKey);
+    } catch {
+      // The in-memory reset still applies when storage is unavailable.
+    }
+  }, []);
 
   const ensureAudio = useCallback(() => {
     if (!soundOnRef.current) return;
@@ -478,6 +626,14 @@ export default function Home() {
     [ensureAudio],
   );
 
+  const previewSound = useCallback(() => {
+    if (!soundOnRef.current) {
+      soundOnRef.current = true;
+      setSoundOn(true);
+    }
+    nudge(680);
+  }, [nudge]);
+
   const emitWah = useCallback((speed: number) => {
     const layer = wahLayerRef.current;
     if (!layer || layer.childElementCount >= 6) return;
@@ -619,11 +775,17 @@ export default function Home() {
 
       const audio = audioRef.current;
       if (audio) {
+        const profile = soundProfileRef.current;
+        const toneShift = (profile.tone - 50) / 50;
+        const bodyShift = (profile.body - 50) / 50;
+        const toneScale = 1 + toneShift * 0.2;
+        const paceScale = 0.72 + profile.pace * 0.0056;
+        const volumeScale = 0.55 + profile.volume * 0.009;
         const audioActive = Math.min(1, absoluteSpeed / 720);
         const rhythm = audioRhythmRef.current;
         let groove = wahGroove[rhythm.beat];
         const baseWahRate = 0.68 + audioActive * 1.52;
-        rhythm.phase += delta * baseWahRate * groove.rate;
+        rhythm.phase += delta * baseWahRate * groove.rate * paceScale;
         if (rhythm.phase >= 1) {
           rhythm.phase %= 1;
           rhythm.beat = (rhythm.beat + 1) % wahGroove.length;
@@ -637,56 +799,91 @@ export default function Home() {
           0.91 + 0.09 * Math.cos(cordAngle * 2 + 0.35);
         const drive = Math.pow(audioActive, 1.32);
         const amount = soundOnRef.current
-          ? 1.25 * drive * (0.24 + 0.76 * membraneEnvelope) * aerodynamicLoad
+          ? 1.25 * volumeScale * drive * (0.24 + 0.76 * membraneEnvelope) * aerodynamicLoad
           : 0;
         audio.gain.gain.setTargetAtTime(amount, audio.context.currentTime, 0.018);
         const tensionFlutter =
           3.5 * Math.sin(rhythm.phase * Math.PI * 2 + cordAngle * 0.4);
-        const slipRate = 68 + absoluteSpeed * 0.052 + tensionFlutter * 0.45;
+        const slipRate =
+          (68 + absoluteSpeed * 0.052 + tensionFlutter * 0.45) *
+          (1 + toneShift * 0.08);
         audio.slipOscillator.frequency.setTargetAtTime(
-          Math.min(118, Math.max(72, slipRate)),
+          Math.min(128, Math.max(64, slipRate)),
           audio.context.currentTime,
           0.035,
         );
         audio.slipBrightness.frequency.setTargetAtTime(
-          5_100 + 650 * audioActive + 320 * vowelOpen,
+          5_100 + toneShift * 1_050 + 650 * audioActive + 320 * vowelOpen,
           audio.context.currentTime,
           0.055,
         );
         audio.membraneMode.frequency.setTargetAtTime(
-          760 + 190 * audioActive + 75 * Math.sin(cordAngle * 2),
+          (760 + 190 * audioActive + 75 * Math.sin(cordAngle * 2)) * toneScale,
           audio.context.currentTime,
           0.07,
         );
         audio.vowelF1.frequency.setTargetAtTime(
-          1_180 + 260 * vowelOpen + 140 * audioActive,
+          (1_180 + 260 * vowelOpen + 140 * audioActive) * toneScale,
           audio.context.currentTime,
           0.032,
         );
         audio.vowelF2.frequency.setTargetAtTime(
-          1_820 + 390 * vowelOpen + 210 * audioActive,
+          (1_820 + 390 * vowelOpen + 210 * audioActive) * toneScale,
           audio.context.currentTime,
           0.04,
         );
         audio.cavityMode.frequency.setTargetAtTime(
-          2_680 + 460 * vowelOpen + 260 * audioActive,
+          (2_680 + 460 * vowelOpen + 260 * audioActive) * toneScale,
           audio.context.currentTime,
           0.065,
         );
         audio.airMode.frequency.setTargetAtTime(
-          3_650 + 520 * audioActive + 300 * vowelOpen,
+          (3_650 + 520 * audioActive + 300 * vowelOpen) * toneScale,
           audio.context.currentTime,
           0.055,
         );
         audio.frictionBand.frequency.setTargetAtTime(
-          2_050 + 720 * audioActive + 240 * Math.sin(cordAngle * 2 + 1.1),
+          (2_050 + 720 * audioActive + 240 * Math.sin(cordAngle * 2 + 1.1)) *
+            toneScale,
           audio.context.currentTime,
           0.08,
         );
         audio.frictionNoiseGain.gain.setTargetAtTime(
-          (0.018 + 0.15 * drive) * (0.35 + 0.65 * membraneEnvelope),
+          (0.018 + 0.15 * drive) *
+            (0.35 + 0.65 * membraneEnvelope) *
+            (1 + toneShift * 0.28),
           audio.context.currentTime,
           0.055,
+        );
+        audio.membraneGain.gain.setTargetAtTime(
+          0.58 * (1 + bodyShift * 0.3),
+          audio.context.currentTime,
+          0.08,
+        );
+        audio.vowelF1Gain.gain.setTargetAtTime(
+          1 * (1 + bodyShift * 0.22),
+          audio.context.currentTime,
+          0.08,
+        );
+        audio.vowelF2Gain.gain.setTargetAtTime(
+          0.82 * (1 + bodyShift * 0.16),
+          audio.context.currentTime,
+          0.08,
+        );
+        audio.cavityGain.gain.setTargetAtTime(
+          0.46 * (1 + bodyShift * 0.38),
+          audio.context.currentTime,
+          0.08,
+        );
+        audio.airModeGain.gain.setTargetAtTime(
+          0.06 * (1 - bodyShift * 0.28 + toneShift * 0.24),
+          audio.context.currentTime,
+          0.08,
+        );
+        audio.safetyLowpass.frequency.setTargetAtTime(
+          6_500 + toneShift * 900,
+          audio.context.currentTime,
+          0.09,
         );
       }
 
@@ -996,6 +1193,7 @@ export default function Home() {
 
   const openShareCard = async () => {
     if (shareBusy) return;
+    setSoundPanelOpen(false);
     setShareBusy(true);
     try {
       setShareCard(await createShareCard(toyStyle));
@@ -1042,7 +1240,9 @@ export default function Home() {
         const target = event.target;
         if (
           target instanceof Element &&
-          target.closest("button, a, [role='dialog'], .share-backdrop")
+          target.closest(
+            "button, a, [role='dialog'], .share-backdrop, .sound-backdrop",
+          )
         ) {
           return;
         }
@@ -1209,6 +1409,20 @@ export default function Home() {
         </button>
         <button
           type="button"
+          className={`icon-action tune-action ${soundPanelOpen ? "is-active" : ""}`}
+          onClick={() => {
+            setShareCard(null);
+            setSoundPanelOpen(true);
+          }}
+          aria-haspopup="dialog"
+          aria-expanded={soundPanelOpen}
+          aria-label="定制蝉鸣声音"
+          title="定制蝉鸣声音"
+        >
+          <TuneIcon />
+        </button>
+        <button
+          type="button"
           className={`icon-action motion-action motion-${motionState}`}
           onClick={() => {
             if (motionState === "ready") disableMotion();
@@ -1237,6 +1451,58 @@ export default function Home() {
           <ShareIcon />
         </button>
       </section>
+
+      {soundPanelOpen ? (
+        <div
+          className="sound-backdrop"
+          role="presentation"
+          onClick={() => setSoundPanelOpen(false)}
+        >
+          <section
+            className="sound-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sound-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="sound-sheet-header">
+              <div>
+                <p className="sound-kicker">我的夏日声线</p>
+                <h2 id="sound-title">定制这只竹知了的声音</h2>
+              </div>
+              <button
+                ref={soundPanelCloseRef}
+                type="button"
+                className="sound-close"
+                onClick={() => setSoundPanelOpen(false)}
+                aria-label="关闭声音定制"
+              >
+                <CloseIcon />
+              </button>
+            </div>
+            <p className="sound-intro">拖动滑杆，转起来时会立刻换成这副声线。</p>
+            <div className="sound-control-list">
+              {soundControls.map((control) => (
+                <SoundControl
+                  key={control.key}
+                  control={control}
+                  value={soundProfile[control.key]}
+                  onChange={updateSoundProfile}
+                />
+              ))}
+            </div>
+            <div className="sound-sheet-actions">
+              <button type="button" className="sound-reset" onClick={resetSoundProfile}>
+                恢复原声
+              </button>
+              <button type="button" className="sound-preview" onClick={previewSound}>
+                试听这声
+              </button>
+            </div>
+            <p className="sound-save-note">调整会自动保存在这台设备上</p>
+          </section>
+        </div>
+      ) : null}
 
       {shareCard ? (
         <div className="share-backdrop" role="presentation" onClick={() => setShareCard(null)}>

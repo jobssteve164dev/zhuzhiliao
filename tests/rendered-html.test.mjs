@@ -47,6 +47,14 @@ test("builds the complete bamboo cicada experience", async () => {
   assert.match(css, /\.icon-action/);
   assert.match(css, /\.controls[\s\S]*position: fixed/);
   assert.match(css, /\.controls[\s\S]*flex-direction: column/);
+  assert.match(page, /定制蝉鸣声音/);
+  assert.match(page, /定制这只竹知了的声音/);
+  assert.match(page, /恢复原声/);
+  assert.match(page, /试听这声/);
+  assert.match(page, /soundControls/);
+  assert.match(css, /\.sound-sheet/);
+  assert.match(css, /\.sound-backdrop/);
+  assert.match(css, /@media \(max-height: 560px\)[\s\S]*flex-direction: row/);
   assert.match(page, /createShareCard/);
   assert.match(page, /zhuzhiliao\.szlk\.uk/);
   assert.match(page, /带二维码的竹知了分享卡/);
@@ -57,6 +65,7 @@ test("builds the complete bamboo cicada experience", async () => {
   assert.match(page, /隐私政策与用户协议/);
   assert.match(legal, /随机访客标识与玩法统计/);
   assert.match(legal, /设备运动数据/);
+  assert.match(legal, /自定义蝉鸣设置只保存在当前浏览器中/);
   assert.match(legal, /Cloudflare/);
   assert.match(legal, /SZLK\.LTD/);
   assert.match(legal, /admin@szlk\.site/);
@@ -71,6 +80,7 @@ test("builds the complete bamboo cicada experience", async () => {
   assert.match(legal, /用户传播与二次使用/);
   assert.match(css, /\.footer-left/);
   assert.match(css, /\.legal-document/);
+  assert.match(css, /\.legal-document \{[\s\S]*width: min\(1040px, 100%\)/);
   assert.match(css, /\.szlk-entry/);
   assert.match(css, /@media \(max-width: 760px\)/);
   assert.doesNotMatch(page + layout, /codex-preview|SkeletonPreview|Your site is taking shape/);
@@ -159,6 +169,11 @@ test("ships speed-linked sound, motion controls, and durable stats", async () =>
   assert.match(page, /2_680 \+ 460 \* vowelOpen \+ 260 \* audioActive/);
   assert.match(page, /rhythm\.beat = \(rhythm\.beat \+ 1\) % wahGroove\.length/);
   assert.match(page, /wahGroove\[rhythm\.beat\]/);
+  assert.match(page, /soundProfileStorageKey/);
+  assert.match(page, /soundProfileRef/);
+  assert.match(page, /const toneScale/);
+  assert.match(page, /const paceScale/);
+  assert.match(page, /const volumeScale/);
   assert.match(page, /noiseSeed = \(Math\.imul\(noiseSeed, 1_664_525\)/);
   assert.doesNotMatch(page, /rhythm\.rateScale/);
   assert.doesNotMatch(page, /breathCountdown/);
