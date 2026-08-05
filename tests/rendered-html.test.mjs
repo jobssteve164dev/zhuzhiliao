@@ -107,6 +107,11 @@ test("ships speed-linked sound, motion controls, and durable stats", async () =>
   assert.match(page, /slipOscillator/);
   assert.match(page, /frictionNoise/);
   assert.match(page, /navigator\.vibrate/);
+  assert.match(
+    page,
+    /if \(startedWah && absoluteSpeed > 90 && time - lastVibrateRef\.current > 280\)[\s\S]{0,180}navigator\.vibrate/,
+  );
+  assert.equal(page.match(/navigator\.vibrate\?\./g)?.length, 1);
   assert.match(page, /pendingWahs/);
   assert.match(page, /Math\.abs\(speedRef\.current\)/);
   assert.match(page, /Math\.max\(-980, speedRef\.current - strength\)/);

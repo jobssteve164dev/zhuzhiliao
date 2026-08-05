@@ -776,31 +776,33 @@ export default function Home() {
           for (let index = 0; index < Math.min(completedWahs, 2); index += 1) {
             emitWah(absoluteSpeed);
           }
-          if (time - lastVibrateRef.current > 280) {
-            navigator.vibrate?.(absoluteSpeed > 680 ? 18 : 10);
-            lastVibrateRef.current = time;
-          }
         }
+      }
+
+      const profile = soundProfileRef.current;
+      const paceScale = 0.72 + profile.pace * 0.0056;
+      const audioActive = Math.min(1, absoluteSpeed / 720);
+      const rhythm = audioRhythmRef.current;
+      let groove = wahGroove[rhythm.beat];
+      const baseWahRate = 0.68 + audioActive * 1.52;
+      rhythm.phase += delta * baseWahRate * groove.rate * paceScale;
+      const startedWah = rhythm.phase >= 1;
+      if (startedWah) {
+        rhythm.phase %= 1;
+        rhythm.beat = (rhythm.beat + 1) % wahGroove.length;
+        groove = wahGroove[rhythm.beat];
+      }
+      if (startedWah && absoluteSpeed > 90 && time - lastVibrateRef.current > 280) {
+        navigator.vibrate?.(absoluteSpeed > 680 ? 18 : 10);
+        lastVibrateRef.current = time;
       }
 
       const audio = audioRef.current;
       if (audio) {
-        const profile = soundProfileRef.current;
         const toneShift = mapToneToShift(profile.tone);
         const bodyShift = (profile.body - 50) / 50;
         const toneScale = 1 + toneShift * 0.2;
-        const paceScale = 0.72 + profile.pace * 0.0056;
         const volumeScale = 0.55 + profile.volume * 0.009;
-        const audioActive = Math.min(1, absoluteSpeed / 720);
-        const rhythm = audioRhythmRef.current;
-        let groove = wahGroove[rhythm.beat];
-        const baseWahRate = 0.68 + audioActive * 1.52;
-        rhythm.phase += delta * baseWahRate * groove.rate * paceScale;
-        if (rhythm.phase >= 1) {
-          rhythm.phase %= 1;
-          rhythm.beat = (rhythm.beat + 1) % wahGroove.length;
-          groove = wahGroove[rhythm.beat];
-        }
         const attack = smoothStep((rhythm.phase - 0.018) / 0.1);
         const release = 1 - smoothStep((rhythm.phase - 0.69) / 0.27);
         const vowelOpen = smoothStep((rhythm.phase - 0.035) / 0.27);
@@ -1030,7 +1032,6 @@ export default function Home() {
         null;
       let smoothedForce = 0;
       let lastImpulse = 0;
-      let lastHaptic = 0;
       let lastMotionSample = 0;
       let lastOrientationSample = 0;
       const applyShakeForce = (force: number, now: number) => {
@@ -1043,10 +1044,6 @@ export default function Home() {
           Math.max(110, 78 + force * 46 + smoothedForce * 26),
         );
         nudge(strength);
-        if (now - lastHaptic > 240) {
-          navigator.vibrate?.(8);
-          lastHaptic = now;
-        }
         lastImpulse = now;
       };
       const onMotion = (event: DeviceMotionEvent) => {
